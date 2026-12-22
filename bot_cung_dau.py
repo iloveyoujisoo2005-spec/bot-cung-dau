@@ -548,6 +548,43 @@ class SabotageResponseView(discord.ui.View):
         await save_data_async(bot.data)
         await i.response.edit_message(embed=discord.Embed(title="🤫 Ém nhẹm", description=f"{player_label(self.tgt_id)} tốn 30 bạc.", color=discord.Color.blurple()), view=None)
 
+class ConfirmResetView(discord.ui.View):
+    def __init__(self, user_id: int):
+        super().__init__(timeout=60)
+        self.user_id = user_id
+
+    @discord.ui.button(label="✅ Xác nhận chơi lại", style=discord.ButtonStyle.danger)
+    async def confirm(self, i: discord.Interaction, b: discord.ui.Button):
+        if i.user.id != self.user_id:
+            await i.response.send_message("Đây là xác nhận của người khác!", ephemeral=True)
+            return
+
+        uid_str = str(self.user_id)
+        old_name = bot.data["players"].get(uid_str, {}).get("name") or i.user.display_name
+
+        if str(bot.data.get("empress_id")) == uid_str:
+            bot.data["empress_id"] = None
+
+        bot.data["players"].pop(uid_str, None)
+        ensure_player(bot.data, self.user_id, old_name)
+        await save_data_async(bot.data)
+
+        await i.response.edit_message(
+            embed=chapter_embed(self.user_id, 1),
+            view=Chapter1View(self.user_id),
+        )
+
+    @discord.ui.button(label="Hủy", style=discord.ButtonStyle.secondary)
+    async def cancel(self, i: discord.Interaction, b: discord.ui.Button):
+        if i.user.id != self.user_id:
+            await i.response.send_message("Đây là xác nhận của người khác!", ephemeral=True)
+            return
+        await i.response.edit_message(
+            content="❎ Đã hủy chơi lại. Dữ liệu hiện tại được giữ nguyên.",
+            embed=None,
+            view=None,
+        )
+
 @bot.tree.command(name="nhap-cung", description="Nhập cung từ Cung nữ & mở hồi cốt truyện")
 async def nhap_cung(i: discord.Interaction, ten_nhan_vat: Optional[str] = None):
     p = ensure_player(bot.data, i.user.id, ten_nhan_vat[:32] if ten_nhan_vat else i.user.display_name)
@@ -557,6 +594,20 @@ async def nhap_cung(i: discord.Interaction, ten_nhan_vat: Optional[str] = None):
     ch = int(p.get("chapter", 1))
     view = Chapter1View(i.user.id) if ch == 1 else (Chapter2View(i.user.id) if ch == 2 else Chapter3View(i.user.id))
     await i.response.send_message(embed=chapter_embed(i.user.id, ch), view=view)
+
+@bot.tree.command(name="choi-lai", description="Nhập cung chơi lại từ đầu (xóa toàn bộ tiến trình cũ)")
+async def choi_lai(i: discord.Interaction):
+    embed = discord.Embed(
+        title="⚠️ XÁC NHẬN NHẬP CUNG LẠI",
+        description=(
+            "Toàn bộ **Công trạng, Ngân lượng, Danh tiếng, Vết nhơ, Vật phẩm và Lịch sử** "
+            "của bạn sẽ bị đặt lại về **Cung nữ (Hồi 1)**.\n"
+            "Nếu bạn đang là **Hoàng hậu**, ngai phượng sẽ bỏ trống.\n\n"
+            "Bạn chắc chắn muốn chơi lại chứ?"
+        ),
+        color=discord.Color.orange(),
+    )
+    await i.response.send_message(embed=embed, view=ConfirmResetView(i.user.id), ephemeral=True)
 
 @bot.tree.command(name="doi-ten", description="Đổi tên nhân vật")
 async def doi_ten(i: discord.Interaction, ten_moi: str):
