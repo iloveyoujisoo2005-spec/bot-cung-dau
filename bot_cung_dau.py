@@ -11,8 +11,8 @@ from aiohttp import web, ClientSession
 
 DATA_FILE = "cung_dau_data.json"
 NEWS_CHANNEL_NAME = "tin-tuc-cung-dinh"
-EVENT_INTERVAL_MIN = 60 * 90   # 1.5 tiếng (để test nhanh hãy sửa thành 120)
-EVENT_INTERVAL_MAX = 60 * 180  # 3 tiếng (để test nhanh hãy sửa thành 300)
+EVENT_INTERVAL_MIN = 60 * 90   # 1.5 tiếng (test nhanh sửa thành 120)
+EVENT_INTERVAL_MAX = 60 * 180  # 3 tiếng (test nhanh sửa thành 300)
 
 RANKS = [
     ("Cung nữ", 0),
@@ -25,9 +25,9 @@ RANKS = [
 RULES_TEXT = (
     "📜 **LUẬT GIẢ LẬP CUNG ĐẤU (PHIÊN BẢN TƯƠNG TÁC)**\n"
     "1. **Nhập cung & Đặt tên:** `/nhap-cung` kèm tên nhân vật trong game (đổi tên bằng `/doi-ten`).\n"
-    "2. **Cốt truyện & Sự kiện:** `/cot-truyen` để đi chương mới. Ngoài ra bot sẽ **tự động tag ngẫu nhiên** người chơi theo cấp bậc (thị tẩm, bị đổ oan, gặp nạn...).\n"
+    "2. **Chơi liên tục khi đang online:** `/di-tiep` (mỗi 3 phút) hoặc chờ bot tự tag sự kiện theo cấp bậc.\n"
     "3. **Tương tác 2 người:** `/muu-hai` để gài bẫy/đổ oan người chơi khác — nạn nhân sẽ được tag và tự bấm nút phản đòn!\n"
-    "4. **Thăng vị & Đảo chính:** `/thinhan`, `/dao-chinh`, `/ulti` (Binh biến / Phượng Hoàng)."
+    "4. **Thăng vị & Đảo chính:** `/thinhan`, `/trang-thai`, `/luat`."
 )
 
 def default_data() -> Dict[str, Any]:
@@ -62,6 +62,7 @@ def ensure_player(data: Dict[str, Any], user_id: int, default_name: Optional[str
             "last_thinhan": 0,
             "last_rumor": 0,
             "last_ulti": 0,
+            "last_online_event": 0,
             "chapter": 1,
             "route": "Chưa rõ",
             "flags": [],
@@ -70,6 +71,7 @@ def ensure_player(data: Dict[str, Any], user_id: int, default_name: Optional[str
         p = data["players"][key]
         p.setdefault("name", default_name or "Vô danh tú nữ")
         p.setdefault("last_ulti", 0)
+        p.setdefault("last_online_event", 0)
         p.setdefault("chapter", 1)
         p.setdefault("route", "Chưa rõ")
         p.setdefault("flags", [])
@@ -197,7 +199,7 @@ class Chapter1View(discord.ui.View):
         )
         await interaction.response.edit_message(embed=embed, view=self)
 
-# ---------------- SỰ KIỆN NGẪU NHIÊN THEO CẤP BẬC ----------------
+# ---------------- SỰ KIỆN NGẪU NHIÊN & ONLINE ----------------
 RANDOM_EVENTS_BY_TIER = {
     "low": [
         {
@@ -251,6 +253,27 @@ RANDOM_EVENTS_BY_TIER = {
         },
     ],
 }
+
+ONLINE_EVENTS = [
+    {
+        "title": "🍵 Trà ngự bất ngờ",
+        "desc": "{label} đang ngồi ở điện thì nghe báo Hoàng thượng ghé qua bất chợt. Ngươi ứng biến sao?",
+        "choices": [
+            ("Dâng trà & khéo léo nhắc công lao", "merit", 12, "silver", 20, "reputation", 5, "Được khen ngợi trước mặt mọi người."),
+            ("Đưa chuyện phi tần khác ra làm quà", "schemes", 12, "reputation", -6, "silver", 15, "Gieo mầm hiềm khích, túi tiền dày thêm."),
+            ("Tế nhị cáo lui giữ thanh cao", "prestige", 10, "reputation", 6, "silver", 0, "Giữ được phong thái điềm tĩnh."),
+        ],
+    },
+    {
+        "title": "🕯️ Tiếng thì thầm sau rèm",
+        "desc": "Một tiểu thái giám lén báo cho {label} biết có kẻ đang dò xét sổ sách của ngươi.",
+        "choices": [
+            ("Tung tin đánh lạc hướng", "schemes", 10, "reputation", -4, "silver", 10, "Kẻ dò la bị dắt mũi."),
+            ("Bỏ bạc mua chuộc người đưa tin", "silver", -25, "prestige", 12, "reputation", 5, "Nắm được đầu mối an toàn."),
+            ("Mặc kệ, tiếp tục việc đang làm", "merit", 8, "reputation", 0, "silver", 15, "Không tốn sức, vẫn có thu hoạch."),
+        ],
+    },
+]
 
 class RandomEventView(discord.ui.View):
     def __init__(self, target_id: int, event_data: dict):
@@ -422,6 +445,33 @@ async def doi_ten(interaction: discord.Interaction, ten_moi: str):
     p["name"] = ten_moi[:32]
     save_data(bot.data)
     await interaction.response.send_message(f"🪪 Đã đổi tên nhân vật của {interaction.user.mention} thành **{p['name']}**.")
+
+@bot.tree.command(name="di-tiep", description="Chơi tiếp ngay khi đang online (cooldown ngắn 3 phút)")
+async def di_tiep(interaction: discord.Interaction):
+    p = ensure_player(bot.data, interaction.user.id, default_name=interaction.user.display_name)
+    now = time.time()
+    last_play = p.get("last_online_event", 0)
+    cooldown = 180  # 3 phút; test có thể đổi thành 10
+    if now - last_play < cooldown:
+        remain = int(cooldown - (now - last_play))
+        await interaction.response.send_message(f"⏳ Nghỉ tay chút, thử lại sau **{remain}s**.", ephemeral=True)
+        return
+
+    p["last_online_event"] = now
+    save_data(bot.data)
+
+    ev = random.choice(ONLINE_EVENTS)
+    label = player_label(interaction.user.id)
+    embed = discord.Embed(
+        title=ev["title"],
+        description=ev["desc"].format(label=label) + "\n\n*Đang online? Xong lượt này có thể gọi `/muu-hai` để kéo thêm người vào cuộc.*",
+        color=discord.Color.teal(),
+    )
+    await interaction.response.send_message(
+        content=f"⚡ {interaction.user.mention}, lượt chơi tiếp theo đã tới!",
+        embed=embed,
+        view=RandomEventView(interaction.user.id, ev),
+    )
 
 @bot.tree.command(name="muu-hai", description="Đổ oan / gài bẫy một người chơi khác cùng server (họ sẽ được tag để chọn đối phó)")
 async def muu_hai(interaction: discord.Interaction, muc_tieu: discord.Member, noi_dung: str):
