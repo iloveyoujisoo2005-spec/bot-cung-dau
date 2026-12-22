@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import random
@@ -6,9 +7,10 @@ from typing import Dict, Any, Optional
 
 import discord
 from discord import app_commands
+from aiohttp import web, ClientSession
 
 DATA_FILE = "cung_dau_data.json"
-NEWS_CHANNEL_NAME = "tin-tuc-cung-dinh"  # Đổi tên nếu muốn, hoặc bot tự tạo/bỏ qua
+NEWS_CHANNEL_NAME = "tin-tuc-cung-dinh"
 
 RANKS = [
     ("Cung nữ", 0),
@@ -20,14 +22,11 @@ RANKS = [
 
 RULES_TEXT = (
     "📜 **LUẬT GIẢ LẬP CUNG ĐẤU (MVP)**\n"
-    "1. **Ngai vàng duy nhất:** Chỉ có **1 Hoàng hậu** tại vị. Người chơi mới vào không cần xếp hàng—hãy thăng vị, gom bạc/tâm kế rồi **đảo chính**.\n"
-    "2. **Thăng vị:** Dùng `/thinhan` mỗi ngày để nhận bạc + điểm công trạng. Đủ mốc sẽ lên bậc qua `/thangvi`.\n"
-    "3. **Tung tin & Phá:** `/tungtin @người nội dung` làm giảm **Danh tiếng** mục tiêu (có xác suất lộ dấu vết). Phe khác có thể chặn nhịp leo của đối thủ.\n"
-    "4. **Giải oan & Lật kèo:**\n"
-    "   - `/dieu-tra`: Tốn 40 bạc để soi manh mối kẻ tung tin.\n"
-    "   - `/giai-oan`: Tốn 60 bạc (hoặc dùng tỉ lệ Uy vọng/Danh tiếng) để gỡ tin đồn.\n"
-    "   - `/do-loi`: Tốn 90 bạc, nếu có tin đồn đang dính thì thử đẩy ngược tội sang thủ phạm.\n"
-    "5. **Đảo chính:** `/dao-chinh` (cần tối thiểu bậc *Tài nhân* hoặc 120 công trạng, tốn 150 bạc). Nếu thắng **Hoàng hậu** → **đổi ngôi ngay**, cựu Hoàng hậu rớt xuống *Quý phi* (hoặc *Phế hậu* nếu hết khiên)."
+    "1. **Ngai vàng duy nhất:** Chỉ có **1 Hoàng hậu** tại vị.\n"
+    "2. **Thăng vị:** Dùng `/thinhan` nhận bạc + công trạng.\n"
+    "3. **Tung tin & Phá:** `/tungtin` làm giảm **Danh tiếng** mục tiêu.\n"
+    "4. **Giải oan & Lật kèo:** `/dieu-tra`, `/giai-oan`, `/do-loi`.\n"
+    "5. **Đảo chính & Chiêu cuối:** `/dao-chinh` (120 công + 150 bạc), `/ulti` (Binh biến / Phượng Hoàng)."
 )
 
 def default_data() -> Dict[str, Any]:
@@ -36,7 +35,7 @@ def default_data() -> Dict[str, Any]:
         "empress_shield": 100,
         "reign_count": 0,
         "players": {},
-        "rumors": [],  # list of dicts: id, target_id, author_id, text, penalty, created_at, resolved
+        "rumors": [],
     }
 
 def load_data() -> Dict[str, Any]:
@@ -54,13 +53,16 @@ def ensure_player(data: Dict[str, Any], user_id: int) -> Dict[str, Any]:
     if key not in data["players"]:
         data["players"][key] = {
             "silver": 100,
-            "merit": 0,          # công trạng -> quyết định bậc vị
-            "reputation": 50,    # danh tiếng (0-100)
-            "schemes": 20,       # tâm kế
-            "prestige": 20,      # uy vọng
+            "merit": 0,
+            "reputation": 50,
+            "schemes": 20,
+            "prestige": 20,
             "last_thinhan": 0,
             "last_rumor": 0,
+            "last_ulti": 0,
         }
+    else:
+        data["players"][key].setdefault("last_ulti", 0)
     return data["players"][key]
 
 def get_rank(merit: int) -> str:
@@ -96,7 +98,7 @@ class CungDauBot(discord.Client):
 bot = CungDauBot()
 
 @bot.tree.command(name="luat", description="Xem luật chơi giả lập cung đấu")
-async def luật(interaction: discord.Interaction):
+async def luat_cmd(interaction: discord.Interaction):
     await interaction.response.send_message(RULES_TEXT)
 
 @bot.tree.command(name="thongbao-luat", description="Đăng thông báo luật chơi cho toàn kênh")
@@ -141,7 +143,7 @@ async def trang_thai(interaction: discord.Interaction, nguoi_choi: Optional[disc
     if is_empress:
         embed.add_field(name="Khiên ngai vàng", value=str(bot.data["empress_shield"]), inline=False)
     if active_rumors:
-        embed.add_field(name="Tin đồn đang dính", value=f"{len(active_rumors)} vụ (dùng `/giai-oan` hoặc `/do-loi`)", inline=False)
+        embed.add_field(name="Tin đồn đang dính", value=f"{len(active_rumors)} vụ", inline=False)
 
     await interaction.response.send_message(embed=embed)
 
@@ -149,10 +151,10 @@ async def trang_thai(interaction: discord.Interaction, nguoi_choi: Optional[disc
 async def thinhan(interaction: discord.Interaction):
     p = ensure_player(bot.data, interaction.user.id)
     now = time.time()
-    cooldown = 60 * 60 * 12  # 12h (đổi thành 10 để test nhanh)
+    cooldown = 60 * 60 * 12
     if now - p["last_thinhan"] < cooldown:
         remain = int(cooldown - (now - p["last_thinhan"]))
-        await interaction.response.send_message(f"⏳ Bạn vừa thỉnh an rồi. Thử lại sau **{remain}s**.", ephemeral=True)
+        await interaction.response.send_message(f"⏳ Thử lại sau **{remain}s**.", ephemeral=True)
         return
 
     p["last_thinhan"] = now
@@ -177,8 +179,8 @@ async def tungtin(interaction: discord.Interaction, muc_tieu: discord.Member, no
     author = ensure_player(bot.data, interaction.user.id)
     target = ensure_player(bot.data, muc_tieu.id)
     now = time.time()
-    if now - author["last_rumor"] < 60:  # cooldown 60s cho bản MVP
-        await interaction.response.send_message("⏳ Đợi chút để tránh lộ dấu vết (cooldown 60s).", ephemeral=True)
+    if now - author["last_rumor"] < 60:
+        await interaction.response.send_message("⏳ Đợi 60s.", ephemeral=True)
         return
 
     author["last_rumor"] = now
@@ -203,42 +205,38 @@ async def tungtin(interaction: discord.Interaction, muc_tieu: discord.Member, no
     msg = f"🤫 Tin đồn #{rumor_id} nhắm vào {muc_tieu.mention}: *\"{noi_dung[:180]}\"* (-{penalty} Danh tiếng)."
     if leaked:
         author["reputation"] = max(0, author["reputation"] - 6)
-        msg += f" ⚠️ **Lộ dấu vết!** Kẻ rải tin là {interaction.user.mention} (-6 Danh tiếng)."
+        msg += f" ⚠️ **Lộ dấu vết!** {interaction.user.mention} (-6 Danh tiếng)."
         save_data(bot.data)
 
     await interaction.response.send_message(msg)
     await post_news(interaction.guild, msg)
 
-@bot.tree.command(name="dieu-tra", description="Tốn 40 bạc để điều tra manh mối tin đồn mới nhất của 1 người")
+@bot.tree.command(name="dieu-tra", description="Tốn 40 bạc để điều tra manh mối tin đồn mới nhất")
 async def dieu_tra(interaction: discord.Interaction, muc_tieu: discord.Member):
     investigator = ensure_player(bot.data, interaction.user.id)
     if investigator["silver"] < 40:
-        await interaction.response.send_message("❌ Cần ít nhất **40 bạc** để điều tra.", ephemeral=True)
+        await interaction.response.send_message("❌ Cần **40 bạc**.", ephemeral=True)
         return
 
     rumors = [r for r in bot.data["rumors"] if r["target_id"] == str(muc_tieu.id) and not r["resolved"]]
     if not rumors:
-        await interaction.response.send_message("Người này hiện không có tin đồn nào chưa giải.", ephemeral=True)
+        await interaction.response.send_message("Không có tin đồn chưa giải.", ephemeral=True)
         return
 
     investigator["silver"] -= 40
     latest = rumors[-1]
     save_data(bot.data)
+    await interaction.response.send_message(f"🕵️ Tin đồn **#{latest['id']}**: nghi phạm <@{latest['author_id']}>.", ephemeral=True)
 
-    await interaction.response.send_message(
-        f"🕵️ Manh mối tin đồn **#{latest['id']}**: nghi phạm là <@{latest['author_id']}>.",
-        ephemeral=True,
-    )
-
-@bot.tree.command(name="giai-oan", description="Tốn 60 bạc để gỡ tin đồn mới nhất đang dính")
+@bot.tree.command(name="giai-oan", description="Tốn 60 bạc để gỡ tin đồn mới nhất")
 async def giai_oan(interaction: discord.Interaction):
     p = ensure_player(bot.data, interaction.user.id)
     rumors = [r for r in bot.data["rumors"] if r["target_id"] == str(interaction.user.id) and not r["resolved"]]
     if not rumors:
-        await interaction.response.send_message("Bạn không có tin đồn nào cần giải.", ephemeral=True)
+        await interaction.response.send_message("Không có tin đồn cần giải.", ephemeral=True)
         return
     if p["silver"] < 60:
-        await interaction.response.send_message("❌ Cần **60 bạc** để giải oan.", ephemeral=True)
+        await interaction.response.send_message("❌ Cần **60 bạc**.", ephemeral=True)
         return
 
     p["silver"] -= 60
@@ -247,19 +245,19 @@ async def giai_oan(interaction: discord.Interaction):
     p["reputation"] = min(100, p["reputation"] + latest["penalty"])
     save_data(bot.data)
 
-    msg = f"🕊️ {interaction.user.mention} đã giải oan thành công tin đồn **#{latest['id']}** (+{latest['penalty']} Danh tiếng)."
+    msg = f"🕊️ {interaction.user.mention} giải oan tin đồn **#{latest['id']}** (+{latest['penalty']} Danh tiếng)."
     await interaction.response.send_message(msg)
     await post_news(interaction.guild, msg)
 
-@bot.tree.command(name="do-loi", description="Tốn 90 bạc để thử đẩy ngược tội sang kẻ tung tin")
+@bot.tree.command(name="do-loi", description="Tốn 90 bạc để thử đẩy ngược tội")
 async def do_loi(interaction: discord.Interaction):
     p = ensure_player(bot.data, interaction.user.id)
     rumors = [r for r in bot.data["rumors"] if r["target_id"] == str(interaction.user.id) and not r["resolved"]]
     if not rumors:
-        await interaction.response.send_message("Bạn không có tin đồn nào để đổi lỗi.", ephemeral=True)
+        await interaction.response.send_message("Không có tin đồn để đổi lỗi.", ephemeral=True)
         return
     if p["silver"] < 90:
-        await interaction.response.send_message("❌ Cần **90 bạc** để đổi lỗi.", ephemeral=True)
+        await interaction.response.send_message("❌ Cần **90 bạc**.", ephemeral=True)
         return
 
     p["silver"] -= 90
@@ -276,31 +274,30 @@ async def do_loi(interaction: discord.Interaction):
     else:
         p["reputation"] = max(0, p["reputation"] - 5)
         save_data(bot.data)
-        msg = f"❌ Đổi lỗi thất bại! {interaction.user.mention} bị trừ thêm **5 Danh tiếng**."
+        msg = f"❌ Đổi lỗi thất bại! {interaction.user.mention} -5 Danh tiếng."
 
     await interaction.response.send_message(msg)
     await post_news(interaction.guild, msg)
 
-@bot.tree.command(name="dao-chinh", description="Khiêu chiến lật đổ Hoàng hậu đang tại vị (tốn 150 bạc)")
+@bot.tree.command(name="dao-chinh", description="Khiêu chiến lật đổ Hoàng hậu (150 bạc, 120 công trạng)")
 async def dao_chinh(interaction: discord.Interaction):
     challenger = ensure_player(bot.data, interaction.user.id)
     if challenger["merit"] < 120:
-        await interaction.response.send_message("❌ Cần tối thiểu **120 công trạng** (bậc Tài nhân+) để đảo chính.", ephemeral=True)
+        await interaction.response.send_message("❌ Cần **120 công trạng**.", ephemeral=True)
         return
     if challenger["silver"] < 150:
-        await interaction.response.send_message("❌ Cần **150 bạc** để phát động đảo chính.", ephemeral=True)
+        await interaction.response.send_message("❌ Cần **150 bạc**.", ephemeral=True)
         return
 
     challenger["silver"] -= 150
     empress_id = bot.data.get("empress_id")
 
-    # Chưa có ai giữ ngai -> lên ngôi luôn
     if not empress_id:
         bot.data["empress_id"] = str(interaction.user.id)
         bot.data["empress_shield"] = 100
         bot.data["reign_count"] += 1
         save_data(bot.data)
-        msg = f"👑 Ngai vàng vô chủ! {interaction.user.mention} chính thức đăng cơ làm **Hoàng hậu**!"
+        msg = f"👑 {interaction.user.mention} đăng cơ làm **Hoàng hậu**!"
         await interaction.response.send_message(msg)
         await post_news(interaction.guild, msg)
         return
@@ -320,23 +317,137 @@ async def dao_chinh(interaction: discord.Interaction):
         bot.data["reign_count"] += 1
         empress["merit"] = max(0, empress["merit"] - 60)
         save_data(bot.data)
-        msg = (
-            f"⚔️ **ĐẢO CHÍNH THÀNH CÔNG!** {interaction.user.mention} lật đổ <@{old_id}> "
-            f"để lên ngôi **Hoàng hậu** (Lực công {atk_power:.0f} vs Thủ {def_power:.0f})."
-        )
+        msg = f"⚔️ **ĐẢO CHÍNH THÀNH CÔNG!** {interaction.user.mention} lật đổ <@{old_id}> lên làm **Hoàng hậu**."
     else:
         bot.data["empress_shield"] = max(20, bot.data["empress_shield"] - 25)
         challenger["merit"] = max(0, challenger["merit"] - 35)
         save_data(bot.data)
+        msg = f"🛡️ **ĐẢO CHÍNH BẤT THÀNH!** <@{empress_id}> giữ ngai (khiên còn {bot.data['empress_shield']})."
+
+    await interaction.response.send_message(msg)
+    await post_news(interaction.guild, msg)
+
+@bot.tree.command(name="ulti", description="Chiêu cuối: Binh biến lật ngai hoặc Phượng Hoàng hộ giá")
+@app_commands.choices(
+    che_do=[
+        app_commands.Choice(name="Binh biến (Công Hoàng hậu - 220 bạc)", value="coup"),
+        app_commands.Choice(name="Phượng Hoàng (Hoàng hậu hồi khiên & xóa tin - 180 bạc)", value="guard"),
+    ]
+)
+async def ulti_cmd(interaction: discord.Interaction, che_do: app_commands.Choice[str]):
+    p = ensure_player(bot.data, interaction.user.id)
+    now = time.time()
+    cooldown = 60 * 60 * 6
+    if now - p["last_ulti"] < cooldown:
+        remain = int(cooldown - (now - p["last_ulti"]))
+        await interaction.response.send_message(f"⏳ Chiêu cuối đang hồi, thử lại sau **{remain}s**.", ephemeral=True)
+        return
+
+    empress_id = bot.data.get("empress_id")
+
+    if che_do.value == "guard":
+        if empress_id != str(interaction.user.id):
+            await interaction.response.send_message("❌ Chỉ **Hoàng hậu** mới dùng được Phượng Hoàng hộ giá.", ephemeral=True)
+            return
+        if p["silver"] < 180 or p["prestige"] < 50:
+            await interaction.response.send_message("❌ Cần **180 bạc** và **50 uy vọng**.", ephemeral=True)
+            return
+
+        p["silver"] -= 180
+        p["prestige"] -= 20
+        p["last_ulti"] = now
+        bot.data["empress_shield"] = min(150, bot.data["empress_shield"] + 35)
+
+        cleared = 0
+        for r in bot.data["rumors"]:
+            if r["target_id"] == str(interaction.user.id) and not r["resolved"]:
+                r["resolved"] = True
+                cleared += 1
+
+        p["reputation"] = min(100, p["reputation"] + 15)
+        save_data(bot.data)
+
         msg = (
-            f"🛡️ **ĐẢO CHÍNH BẤT THÀNH!** <@{empress_id}> giữ vững ngai vàng "
-            f"(Lực công {atk_power:.0f} vs Thủ {def_power:.0f}). Khiên ngai còn **{bot.data['empress_shield']}**."
+            f"🔥👑 **PHƯỢNG HOÀNG HỘ GIÁ!** {interaction.user.mention} hồi **+35 Khiên** "
+            f"(hiện {bot.data['empress_shield']}), xóa **{cleared} tin đồn**, +15 Danh tiếng."
+        )
+        await interaction.response.send_message(msg)
+        await post_news(interaction.guild, msg)
+        return
+
+    if not empress_id:
+        await interaction.response.send_message("Ngai vàng đang trống, dùng `/dao-chinh` để đăng cơ.", ephemeral=True)
+        return
+    if empress_id == str(interaction.user.id):
+        await interaction.response.send_message("Bạn đang là Hoàng hậu rồi!", ephemeral=True)
+        return
+    if p["silver"] < 220 or p["schemes"] < 60:
+        await interaction.response.send_message("❌ Cần **220 bạc** và **60 tâm kế**.", ephemeral=True)
+        return
+
+    p["silver"] -= 220
+    p["schemes"] -= 25
+    p["last_ulti"] = now
+
+    empress = ensure_player(bot.data, int(empress_id))
+    atk_power = p["schemes"] * 1.7 + p["reputation"] * 0.8 + random.randint(25, 65)
+    def_power = empress["prestige"] * 1.1 + empress["reputation"] * 0.6 + bot.data["empress_shield"] * 0.3 + random.randint(10, 40)
+
+    if atk_power > def_power:
+        old_id = empress_id
+        bot.data["empress_id"] = str(interaction.user.id)
+        bot.data["empress_shield"] = 100
+        bot.data["reign_count"] += 1
+        empress["merit"] = max(0, empress["merit"] - 80)
+        save_data(bot.data)
+        msg = (
+            f"⚡👑 **BINH BIẾN THÀNH CÔNG!** {interaction.user.mention} lật đổ <@{old_id}> "
+            f"({atk_power:.0f} vs {def_power:.0f}) lên làm **Hoàng hậu**!"
+        )
+    else:
+        bot.data["empress_shield"] = max(10, bot.data["empress_shield"] - 40)
+        p["merit"] = max(0, p["merit"] - 50)
+        p["reputation"] = max(0, p["reputation"] - 10)
+        save_data(bot.data)
+        msg = (
+            f"🛡️💥 **BINH BIẾN BỊ DẬP!** <@{empress_id}> giữ ngai ({atk_power:.0f} vs {def_power:.0f}), "
+            f"khiên còn **{bot.data['empress_shield']}**."
         )
 
     await interaction.response.send_message(msg)
     await post_news(interaction.guild, msg)
 
-token = os.getenv("DISCORD_TOKEN")
-if not token:
-    raise RuntimeError("Thiếu biến môi trường DISCORD_TOKEN")
-bot.run(token)
+async def start_health_server():
+    app = web.Application()
+    app.router.add_get("/", lambda request: web.Response(text="OK"))
+    port = int(os.getenv("PORT", "10000"))
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+
+async def self_ping():
+    url = os.getenv("RENDER_EXTERNAL_URL")
+    if not url:
+        return
+    ping_url = url.rstrip("/") + "/"
+    await asyncio.sleep(30)
+    async with ClientSession() as session:
+        while True:
+            try:
+                async with session.get(ping_url, timeout=15) as resp:
+                    _ = resp.status
+            except Exception:
+                pass
+            await asyncio.sleep(60 * 10)
+
+async def main():
+    await start_health_server()
+    asyncio.create_task(self_ping())
+    token = os.getenv("DISCORD_TOKEN")
+    if not token:
+        raise RuntimeError("Thiếu biến môi trường DISCORD_TOKEN")
+    async with bot:
+        await bot.start(token)
+
+asyncio.run(main())
