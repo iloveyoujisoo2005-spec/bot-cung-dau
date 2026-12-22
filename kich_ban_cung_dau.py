@@ -1,5 +1,5 @@
 # kich_ban_cung_dau.py
-# Kho kịch bản cung đấu 100% tiếng Việt cổ trang
+# Kho kịch bản cung đấu 100% tiếng Việt cổ trang (có bẫy ẩn & vây hãm)
 
 SU_KIEN_NOI_NHIP = [
     {
@@ -14,6 +14,7 @@ SU_KIEN_NOI_NHIP = [
                 "Tạo được phe cánh ngầm nhưng mang tiếng tàn nhẫn; kẻ dưới dễ phản cung khi có biến.",
                 "Cả điện xì xào — ngươi thắng ván này nhưng nợ một món máu.",
                 "🍵 Sau chén trà lạ, {label} đẩy tội cho nô tỳ — hậu cung bắt đầu rỉ tai nhau.",
+                {"ty_le": 0.25, "bien_dong": {"reputation": -10, "scars": 1}, "loi": "Bẫy phản cung: nô tỳ gào lên tố cáo ngươi đứng sau!"},
             ),
             (
                 "Quỳ nhận lỗi thay người khác",
@@ -21,6 +22,7 @@ SU_KIEN_NOI_NHIP = [
                 "Ngươi cúi đầu nhận phần trách nhiệm trước mặt mọi người.",
                 "Được tiếng nhân hậu nhưng hao ngân lượng; kẻ thù thấy điểm yếu sẽ ép thêm.",
                 "Tên tuổi sáng lên, song túi tiền vơi đi.",
+                None,
                 None,
             ),
             (
@@ -30,6 +32,7 @@ SU_KIEN_NOI_NHIP = [
                 "Khí chất bùng nổ nhưng mạo hiểm tính mạng; nếu có kẻ muốn hạ độc, ngươi đã tự lộ tầm ngắm.",
                 "Sóng gió tạm lắng, nhưng lưỡi dao đã khóa chặt.",
                 None,
+                {"ty_le": 0.20, "bien_dong": {"merit": -15, "scars": 1}, "loi": "Bẫy tráo chén: thuốc ngấm nhẹ khiến ngươi choáng váng trước mặt bệ hạ!"},
             ),
         ],
     },
@@ -45,6 +48,7 @@ SU_KIEN_NOI_NHIP = [
                 "Mất bớt vẻ đoan trang nhưng lập chiến tuyến rõ ràng; từ nay đi đâu cũng có người soi mói.",
                 "Danh dự xước nhẹ, thù hận kết chặt.",
                 "🔥 {label} vén rèm đấu khẩu giữa hành lang — phe phái bắt đầu lộ mặt.",
+                None,
             ),
             (
                 "Ghi sổ đen, tung tin sau",
@@ -53,6 +57,7 @@ SU_KIEN_NOI_NHIP = [
                 "Tích được vốn liếng mưu kế, nhưng nếu lộ tay sẽ bị quy tội đứng sau giật dây.",
                 "Im lặng tích độc, chờ ngày phản đòn.",
                 None,
+                {"ty_le": 0.22, "bien_dong": {"silver": -25, "scars": 1}, "loi": "Bẫy lộ sổ: mật thám cài cắm phát hiện ngươi ghi chép!"},
             ),
             (
                 "Giả điếc, gom ngân lượng lập thế",
@@ -60,6 +65,7 @@ SU_KIEN_NOI_NHIP = [
                 "Ngươi coi như không nghe thấy, lặng lẽ thu xếp phần mình.",
                 "Giữ được an toàn ngắn hạn, nhưng phe mạnh tưởng ngươi nhu nhược nên sẽ lấn tới.",
                 "Túi dày thêm, uy thế chưa kịp bật.",
+                None,
                 None,
             ),
         ],
@@ -76,6 +82,7 @@ SU_KIEN_NOI_NHIP = [
                 "Được ghi nhận sự nhanh nhạy nhưng bị phe kia coi là tay sai của chính cung.",
                 "Một kẻ ngã ngựa, một mối thù mới nảy mầm.",
                 "🧵 {label} dâng khăn thêu lên chính cung — tin đồn sủng ái lung lay.",
+                None,
             ),
             (
                 "Lặng lẽ giẫm bùn che lấp",
@@ -83,6 +90,7 @@ SU_KIEN_NOI_NHIP = [
                 "Ngươi bước qua như không hề hay biết.",
                 "Giữ được hòa khí bề mặt nhưng bỏ lỡ cơ hội siết cổ đối thủ.",
                 "Tạm yên thân, chưa có lợi thế lớn.",
+                None,
                 None,
             ),
             (
@@ -92,6 +100,7 @@ SU_KIEN_NOI_NHIP = [
                 "Nắm được đường đi nước bước của người khác, nhưng hao ngân lượng và dễ lộ đầu mối.",
                 "Bóng tối dày thêm sau lưng.",
                 None,
+                {"ty_le": 0.30, "bien_dong": {"reputation": -12, "scars": 1}, "loi": "Bẫy tin giả: cung nữ ăn hai mang tung tin sai khiến ngươi mất mặt!"},
             ),
         ],
     },
@@ -107,6 +116,7 @@ SU_KIEN_NOI_NHIP = [
                 "Ăn đậm một khoản nhưng kết thù sâu; kẻ đó sẽ tìm cách gài bẫy ngươi ở lượt sau.",
                 "Ngân lượng về tay, oán khí theo sau.",
                 None,
+                {"ty_le": 0.30, "bien_dong": {"merit": -15, "scars": 1}, "loi": "Bẫy phục kích: thị vệ ẩn nấp ập ra, ngươi bị quy tội tống tiền!"},
             ),
             (
                 "Hô hoán thị vệ tạo đại loạn",
@@ -115,6 +125,7 @@ SU_KIEN_NOI_NHIP = [
                 "Lập công lớn nhưng làm náo loạn cả khu; phe đứng sau sẽ nghi ngờ ngươi cố tình phá đám.",
                 "Tên tuổi nổi bật giữa khói lửa.",
                 "🏮 Đêm nay Tàng Thư Các náo loạn vì {label}!",
+                None,
             ),
             (
                 "Lui về điện giả vờ ngủ say",
@@ -122,6 +133,7 @@ SU_KIEN_NOI_NHIP = [
                 "Ngươi khép cửa cài then, không để lộ chút tò mò.",
                 "An toàn tuyệt đối nhưng chậm nhịp tranh đoạt.",
                 "Giữ mình trong vùng an toàn.",
+                None,
                 None,
             ),
         ],
@@ -138,6 +150,7 @@ SU_KIEN_NOI_NHIP = [
                 "Ép được đối phương vào thế thủ nhưng mang tiếng hay quy chụp.",
                 "Hậu cung chia đôi ánh nhìn.",
                 None,
+                {"ty_le": 0.28, "bien_dong": {"reputation": -12, "scars": 1}, "loi": "Bẫy ngược: đối thủ có nhân chứng ngoại phạm, ngươi bị mang tiếng vu khống!"},
             ),
             (
                 "Nhờ thái y lập biên bản kín",
@@ -145,6 +158,7 @@ SU_KIEN_NOI_NHIP = [
                 "Từng vết bầm được ghi lại rõ ràng trước khi tan tiệc.",
                 "Có bằng chứng phòng thân nhưng hao ngân lượng.",
                 "Vững chân hơn trước những đòn gió kế tiếp.",
+                None,
                 None,
             ),
             (
@@ -154,98 +168,6 @@ SU_KIEN_NOI_NHIP = [
                 "Giữ được sự điềm tĩnh nhưng chưa trừng trị được kẻ ra tay.",
                 "Hòa khí giữ được một ngày.",
                 None,
-            ),
-        ],
-    },
-    {
-        "ma": "nn_06",
-        "tieu_de": "📜 Sổ cấp phát son phấn thiếu hụt",
-        "mo_ta": "Quản sự cung gọi {label} tới đối chiếu sổ sách vì thiếu hụt một lượng lớn châu sa.",
-        "lua_chon": [
-            (
-                "Ký nhận bù để giữ yên ổn",
-                {"silver": -35, "merit": 12, "reputation": 6},
-                "Ngươi tự bỏ phần ngân lượng của mình lấp vào chỗ trống.",
-                "Tránh được tai tiếng tham ô nhưng túi tiền rỗng nhanh.",
-                "Sạch tên trên sổ, nặng gánh trong lòng.",
-                None,
-            ),
-            (
-                "Tố cáo quản sự làm giả sổ",
-                {"schemes": 20, "reputation": -6, "silver": 25, "scars": 1},
-                "Ngươi lật từng trang sổ cũ chỉ ra điểm mâu thuẫn.",
-                "Hạ được kẻ giữ sổ nhưng làm mất lòng toàn bộ đám nha dịch.",
-                "Thắng thế nhưng cô độc hơn.",
-                None,
-            ),
-            (
-                "Đổ lỗi cho khí ẩm kho chứa",
-                {"prestige": 12, "reputation": -4, "scars": 1},
-                "Ngươi viện cớ thời tiết làm hư hại vật phẩm.",
-                "Có thể qua mắt tạm thời, nhưng nếu bị kiểm tra lại sẽ lãnh án nặng.",
-                "Canh bạc lấp liếm.",
-                None,
-            ),
-        ],
-    },
-    {
-        "ma": "nn_07",
-        "tieu_de": "🪞 Gương đồng nứt đôi giữa trưa",
-        "mo_ta": "Khi {label} đang chải tóc, mặt gương đồng bất chợt nứt toác đúng ngay vầng trán.",
-        "lua_chon": [
-            (
-                "Đập vỡ hẳn rồi đổi gương mới",
-                {"silver": -30, "prestige": 14, "reputation": 6},
-                "Ngươi ra lệnh thay gương ngay lập tức, không để điềm xấu lưu lại.",
-                "Trấn an được người hầu nhưng hao ngân lượng.",
-                "Giữ được khí thế không chịu khuất.",
-                None,
-            ),
-            (
-                "Vu cho kẻ đem gương mang tà khí",
-                {"schemes": 16, "reputation": -10, "scars": 1},
-                "Ngươi quát lớn rằng vật này đã bị yểm bùa.",
-                "Chuyển hướng nghi ngờ nhưng dễ bị điều tra ngược.",
-                "Đẩy rủi ro sang người khác.",
-                None,
-            ),
-            (
-                "Mượn điềm nứt để cảnh báo phe địch",
-                {"merit": 14, "schemes": 12, "reputation": -4},
-                "Ngươi nói bóng gió rằng kẻ nào mang tâm địa xấu sẽ tự vỡ.",
-                "Gây áp lực tâm lý nhưng lộ rõ sự cay nghiệt.",
-                "Không khí cung điện nặng nề.",
-                None,
-            ),
-        ],
-    },
-    {
-        "ma": "nn_08",
-        "tieu_de": "🎶 Khúc đàn đứt dây trong yến nhỏ",
-        "mo_ta": "Đang tấu nhạc hầu tiệc, dây đàn của {label} bất ngờ đứt phựt, làm gián đoạn lời ngự.",
-        "lua_chon": [
-            (
-                "Vẫn hát tiếp không cần đàn",
-                {"merit": 20, "prestige": 16, "reputation": 10},
-                "Giọng ngươi vang lên trong trẻo, lấp kín khoảng lặng.",
-                "Biến nạn thành công, nhưng kẻ phá dây đàn sẽ cay cú hơn.",
-                "Nổi bật giữa đám đông.",
-                "🎶 {label} hóa giải sự cố đứt dây đàn — cả yến tiệc vỗ tay thán phục!",
-            ),
-            (
-                "Quỳ tạ tội xin đổi người",
-                {"reputation": -8, "silver": -15, "scars": 1},
-                "Ngươi cúi rạp đầu, để người khác bước lên thay.",
-                "Mất điểm trước mắt bệ hạ nhưng tránh bị truy cứu sâu.",
-                "Lùi một bước, cơ hội giảm sút.",
-                None,
-            ),
-            (
-                "Chỉ ra vết cắt trên dây đàn",
-                {"schemes": 18, "reputation": -6, "scars": 1},
-                "Ngươi giơ đoạn dây có vết cứa rõ rệt trước mặt quan sát.",
-                "Vạch được tiểu xảo nhưng làm bẽ mặt người tổ chức tiệc.",
-                "Hậu cung thêm một mối nghi kỵ.",
                 None,
             ),
         ],
@@ -259,9 +181,9 @@ SU_KIEN_THEO_BAC = {
             "tieu_de": "🧹 Bị Ma ma lôi ra làm bia đỡ đạn",
             "mo_ta": "Dung Ma Ma ném khay vỡ trước mặt {label}: *\"Có kẻ làm hỏng đồ ngự — lấy ngươi ra làm gương!\"*",
             "lua_chon": [
-                ("Cắn răng chịu phạt, giữ miệng", {"merit": 12, "reputation": 6, "silver": -15}, "Đòn roi giáng xuống nhưng ngươi không hé nửa lời.", "Giữ được tiếng ngoan hiền nhưng hao ngân lượng.", "Đau xác, lòng dạ cứng thêm.", None),
-                ("Chỉ thẳng kẻ giật dây", {"schemes": 14, "reputation": -10, "silver": 10, "scars": 1}, "Ngươi tố cáo ngay giữa sân điện.", "Thiếu chứng cứ nên dễ bị phản pháo; kẻ bị chỉ mặt ghi hận.", "Canh bạc lật mặt đầy rủi ro.", "⚡ {label} dám chỉ mặt kẻ giật dây trước mặt Ma ma!"),
-                ("Đút lót thái giám dẫn đường", {"silver": -25, "prestige": 10, "merit": 8}, "Một nén bạc trượt gọn vào tay áo người dẫn chuyện.", "Thoát án nhanh nhưng tạo thói quen mua chuộc.", "Êm chuyện trước mắt, nợ ân tình ngầm.", None),
+                ("Cắn răng chịu phạt, giữ miệng", {"merit": 12, "reputation": 6, "silver": -15}, "Đòn roi giáng xuống nhưng ngươi không hé nửa lời.", "Giữ được tiếng ngoan hiền nhưng hao ngân lượng.", "Đau xác, lòng dạ cứng thêm.", None, None),
+                ("Chỉ thẳng kẻ giật dây", {"schemes": 14, "reputation": -10, "silver": 10, "scars": 1}, "Ngươi tố cáo ngay giữa sân điện.", "Thiếu chứng cứ nên dễ bị phản pháo; kẻ bị chỉ mặt ghi hận.", "Canh bạc lật mặt đầy rủi ro.", "⚡ {label} dám chỉ mặt kẻ giật dây trước mặt Ma ma!", {"ty_le": 0.30, "bien_dong": {"reputation": -10, "scars": 1}, "loi": "Bẫy đổi trắng thay đen: kẻ bị tố cáo khóc lóc đảo ngược tình thế!"}),
+                ("Đút lót thái giám dẫn đường", {"silver": -25, "prestige": 10, "merit": 8}, "Một nén bạc trượt gọn vào tay áo người dẫn chuyện.", "Thoát án nhanh nhưng tạo thói quen mua chuộc.", "Êm chuyện trước mắt, nợ ân tình ngầm.", None, None),
             ],
         },
         {
@@ -269,19 +191,9 @@ SU_KIEN_THEO_BAC = {
             "tieu_de": "🍚 Phần cơm ngự bị cắt bớt",
             "mo_ta": "Bữa tối của {label} chỉ còn cơm nguội; kẻ đưa đồ ăn cười khẩy: *\"Cấp bậc chưa tới đâu.\"*",
             "lua_chon": [
-                ("Im lặng ăn hết, ghi nhớ", {"schemes": 14, "merit": 10, "scars": 1}, "Ngươi không tranh cãi, chỉ nhìn thẳng vào mắt kẻ đó.", "Nuôi ý chí phản công nhưng chưa có uy lực trấn áp.", "Bụng đói nhưng đầu óc tỉnh táo.", None),
-                ("Đập bát đòi gặp chưởng sự", {"prestige": 16, "reputation": -8, "scars": 1}, "Tiếng sành sứ vỡ vang cả dãy hành lang.", "Ép được người ta nể sợ nhưng mang tiếng ngang ngược.", "Dữ dằn từ những ngày đầu.", None),
-                ("Chia phần cho cung nữ nhỏ", {"reputation": 14, "silver": -15}, "Ngươi san sẻ ít phần còn lại cho người cùng cảnh.", "Được lòng cấp dưới nhưng hao ngân lượng.", "Tích được chút nhân tâm.", None),
-            ],
-        },
-        {
-            "ma": "t_03",
-            "tieu_de": "🥀 Hoa mẫu đơn bị giẫm nát",
-            "mo_ta": "Sáng sớm, {label} thấy luống hoa dâng lễ bị xéo nát; dấu chân hướng thẳng về điện của ngươi.",
-            "lua_chon": [
-                ("Nhận lỗi sửa sang ngay", {"merit": 12, "silver": -20, "reputation": 4}, "Ngươi tự tay dọn dẹp trước khi quan sát viên tới.", "Giữ được thể diện tối thiểu nhưng mất chi phí.", "Qua cơn sóng gió nhỏ.", None),
-                ("Tố cáo kẻ dàn cảnh hãm hại", {"schemes": 16, "reputation": -6, "scars": 1}, "Ngươi trình bày dấu vết nghi vấn trước mọi người.", "Tạo thế đối đầu sớm; dễ bị quy tội nếu thiếu chứng cứ.", "Cuộc chơi căng thẳng hơn.", None),
-                ("Dâng hoa khác thay thế", {"prestige": 14, "silver": -10, "reputation": 8}, "Ngươi xoay xở kịp lúc bằng cành mai trắng.", "Khéo léo thoát hiểm, ghi điểm thông minh.", "Vẫn giữ được nhịp bước.", None),
+                ("Im lặng ăn hết, ghi nhớ", {"schemes": 14, "merit": 10, "scars": 1}, "Ngươi không tranh cãi, chỉ nhìn thẳng vào mắt kẻ đó.", "Nuôi ý chí phản công nhưng chưa có uy lực trấn áp.", "Bụng đói nhưng đầu óc tỉnh táo.", None, None),
+                ("Đập bát đòi gặp chưởng sự", {"prestige": 16, "reputation": -8, "scars": 1}, "Tiếng sành sứ vỡ vang cả dãy hành lang.", "Ép được người ta nể sợ nhưng mang tiếng ngang ngược.", "Dữ dằn từ những ngày đầu.", None, None),
+                ("Chia phần cho cung nữ nhỏ", {"reputation": 14, "silver": -15}, "Ngươi san sẻ ít phần còn lại cho người cùng cảnh.", "Được lòng cấp dưới nhưng hao ngân lượng.", "Tích được chút nhân tâm.", None, None),
             ],
         },
     ],
@@ -291,9 +203,9 @@ SU_KIEN_THEO_BAC = {
             "tieu_de": "🌙 THÁNH CHỈ: LẬT THẺ THỊ TẨM!",
             "mo_ta": "Đèn lồng đỏ rực trước điện {label}, xa xa vang tiếng chén ngọc vỡ tan của phe đối địch.",
             "lua_chon": [
-                ("Xuất cung rạng rỡ, dẫm dư luận", {"merit": 38, "silver": 65, "reputation": 8, "scars": 1}, "Ngươi bước ra giữa ánh đuốc trong sự ghen tị đỏ mắt.", "Thăng tiến vượt bậc nhưng kéo theo làn sóng mưu hại.", "Đứng ở tâm bão sủng ái.", "🌙 Đêm nay {label} được lật thẻ thị tẩm — cả hậu cung dậy sóng!"),
-                ("Nhường cơ hội lấy lòng Thái hậu", {"prestige": 24, "reputation": 16, "silver": 15}, "Ngươi khéo léo dâng lời chúc an khang.", "Có chỗ dựa lớn nhưng chậm bước thăng bậc.", "Đổi sủng ái nhất thời lấy thế lực lâu dài.", None),
-                ("Cáo bệnh gài bẫy kẻ dò la", {"schemes": 20, "reputation": -6, "silver": 20, "scars": 1}, "Cửa cung khép hờ, ánh nến lay động sau rèm.", "Nắm được mưu kế nhưng mang tiếng kiêu ngạo.", "Tự giăng lưới, chờ con mồi.", None),
+                ("Xuất cung rạng rỡ, dẫm dư luận", {"merit": 38, "silver": 65, "reputation": 8, "scars": 1}, "Ngươi bước ra giữa ánh đuốc trong sự ghen tị đỏ mắt.", "Thăng tiến vượt bậc nhưng kéo theo làn sóng mưu hại.", "Đứng ở tâm bão sủng ái.", "🌙 Đêm nay {label} được lật thẻ thị tẩm — cả hậu cung dậy sóng!", {"ty_le": 0.30, "bien_dong": {"merit": -20, "scars": 1}, "loi": "Bẫy hương liệu: trâm ngọc bị cài hương lạ khiến ngươi thất thố trước ngự tiền!"}),
+                ("Nhường cơ hội lấy lòng Thái hậu", {"prestige": 24, "reputation": 16, "silver": 15}, "Ngươi khéo léo dâng lời chúc an khang.", "Có chỗ dựa lớn nhưng chậm bước thăng bậc.", "Đổi sủng ái nhất thời lấy thế lực lâu dài.", None, None),
+                ("Cáo bệnh gài bẫy kẻ dò la", {"schemes": 20, "reputation": -6, "silver": 20, "scars": 1}, "Cửa cung khép hờ, ánh nến lay động sau rèm.", "Nắm được mưu kế nhưng mang tiếng kiêu ngạo.", "Tự giăng lưới, chờ con mồi.", None, None),
             ],
         },
         {
@@ -301,31 +213,22 @@ SU_KIEN_THEO_BAC = {
             "tieu_de": "💎 Trâm ngọc thất lạc trong yến tiệc",
             "mo_ta": "Một chiếc trâm quý biến mất ngay sau khi {label} rời bàn; ánh mắt nghi ngờ dồn về phía ngươi.",
             "lua_chon": [
-                ("Tự nguyện cho khám xét", {"reputation": 18, "prestige": 14, "merit": 12}, "Ngươi mở rộng cửa điện, thản nhiên đón đoàn kiểm tra.", "Rửa sạch nghi vấn nhưng làm mất mặt kẻ gài bẫy.", "Uy tín tăng mạnh sau một ván cược.", "💎 {label} tự minh oan trước toàn yến tiệc — kẻ gài bẫy tái mặt!"),
-                ("Đưa ngân lượng tìm người thế mạng", {"silver": -60, "schemes": 22, "scars": 2}, "Một cung nữ nhận tội thay trong im lặng.", "Thoát án nhưng để lại vết nhơ nặng.", "Che được một vết nứt, khoét sâu một hố chôn.", None),
-                ("Đổi hướng tố cáo kẻ ngồi cạnh", {"schemes": 18, "reputation": -12, "scars": 1}, "Ngươi chỉ ngược lại người vừa rót rượu cho mình.", "Tạo đại loạn ngay trên bàn tiệc.", "Hậu cung rạn nứt không thể hàn gắn.", None),
-            ],
-        },
-        {
-            "ma": "m_03",
-            "tieu_de": "🕊️ Lời mời vào phe ngầm",
-            "mo_ta": "Một mật sứ gửi tới {label} lời đề nghị liên minh lật kèo trước kỳ xét phong.",
-            "lua_chon": [
-                ("Nhận lời nhưng giữ đường lui", {"schemes": 22, "silver": 35, "scars": 1}, "Ngươi bắt tay trong bóng tối, không trao hết quân bài.", "Có thêm sức mạnh tấn công nhưng dễ bị nghi kỵ hai mang.", "Liên minh mong manh trên lưỡi dao.", None),
-                ("Từ chối thẳng thừng", {"prestige": 20, "reputation": 14}, "Ngươi trả lại mật thư nguyên vẹn.", "Giữ được sự độc lập nhưng mất cơ hội đánh lớn.", "Đứng riêng một cõi.", None),
-                ("Bán tin cho phe đối lập", {"silver": 70, "reputation": -14, "scars": 2}, "Ngươi đổi bí mật của phe kia lấy ngân lượng.", "Giàu nhanh nhưng mang tiếng phản trắc.", "Kẻ hai mặt giữa cung đình.", "🗡️ Hậu cung xôn xao vì kẻ bán đứng đồng minh — {label} đang bị soi xét!"),
+                ("Tự nguyện cho khám xét", {"reputation": 18, "prestige": 14, "merit": 12}, "Ngươi mở rộng cửa điện, thản nhiên đón đoàn kiểm tra.", "Rửa sạch nghi vấn nhưng làm mất mặt kẻ gài bẫy.", "Uy tín tăng mạnh sau một ván cược.", "💎 {label} tự minh oan trước toàn yến tiệc — kẻ gài bẫy tái mặt!", None),
+                ("Đưa ngân lượng tìm người thế mạng", {"silver": -60, "schemes": 22, "scars": 2}, "Một cung nữ nhận tội thay trong im lặng.", "Thoát án nhưng để lại vết nhơ nặng.", "Che được một vết nứt, khoét sâu một hố chôn.", None, {"ty_le": 0.35, "bien_dong": {"reputation": -15, "scars": 1}, "loi": "Bẫy lộ đầu mối: người thế mạng khai ngược khi bị tra hỏi!"}),
+                ("Đổi hướng tố cáo kẻ ngồi cạnh", {"schemes": 18, "reputation": -12, "scars": 1}, "Ngươi chỉ ngược lại người vừa rót rượu cho mình.", "Tạo đại loạn ngay trên bàn tiệc.", "Hậu cung rạn nứt không thể hàn gắn.", None, None),
             ],
         },
     ],
     "cao": [
         {
             "ma": "h_01",
-            "tieu_de": "👑 Mật tấu chấn động triều đình",
-            "mo_ta": "Giấy triệu tập gấp gửi tới {label}: có kẻ tố cáo gia tộc ngươi thao túng ngầm các cửa quan.",
+            "tieu_de": "🕸️ Tứ bề thọ địch — Sổ đen bị lật trước đại điện",
+            "mo_ta": "Chưa kịp dứt lời thỉnh an, {label} đã thấy ba xấp mật tấu đặt chồng lên án kỷ — phe đối địch mở cuộc vây hãm.",
             "lua_chon": [
-                ("Nộp sổ sách, xin giảm bổng", {"reputation": 22, "prestige": 16, "silver": -45}, "Ngươi chủ động hạ thấp thế lực trước bệ hạ.", "Giữ được đầu nhưng mất bớt quyền kiểm soát.", "Lùi để giữ ngai.", "👑 {label} tự giảm bổng lộc để dập mật tấu — thế cục hậu cung đổi chiều."),
-                ("Mua chuộc ngự sử đổi giọng", {"silver": -85, "schemes": 28, "merit": 15, "scars": 1}, "Bản tấu được sửa lại từng chữ trong đêm.", "Thoát hiểm ngoạn mục nhưng để lại vết nhơ tham nhũng.", "Công lý bị bẻ cong, hậu họa nằm vùng.", None),
-                ("Thách thức điều tra trực diện", {"merit": 34, "schemes": 12, "reputation": -12, "scars": 1}, "Ngươi ngẩng cao đầu giữa triều thần.", "Uy lực tăng mạnh nhưng đẩy toàn bộ phe phản đối vào thế tử chiến.", "Không còn đường lui.", None),
+                ("Đưa ngân lượng bịt miệng toàn bộ", {"silver": -90, "schemes": 12}, "Ngươi ném một chồng ngân phiếu ra giữa sảnh.", "Tạm ém được miệng quan lại nhưng để lộ điểm yếu có thể bị mua chuộc.", "Vây hãm lùi nửa bước, nợ chồng chất.", None, {"ty_le": 0.45, "bien_dong": {"scars": 2, "reputation": -15}, "loi": "Bẫy liên hoàn: kẻ nhận bạc quay sang tố cáo ngươi hối lộ ngay tại chỗ!"}),
+                ("Lôi kẻ đứng sau ra chịu trận", {"schemes": 24, "reputation": -10, "scars": 1}, "Ngươi chỉ thẳng một cánh tay thân tín làm vật tế.", "Thoát án nhưng mất sạch lòng trung thành trong cung.", "Từ nay không ai dám đi cùng ngươi nữa.", "🕸️ {label} tế thân tín để thoát vây hãm — hậu cung rùng mình!", {"ty_le": 0.35, "bien_dong": {"merit": -25, "scars": 1}, "loi": "Bẫy phản cung: thân tín khai ngược lại, làm sụt Công trạng!"}),
+                ("Chấp nhận chịu phạt giữ thanh liêm", {"merit": 18, "prestige": 14, "silver": -30}, "Ngươi quỳ giữa sảnh, nhận phần trách nhiệm nhẹ nhất.", "Giữ được khí tiết nhưng lỡ nhịp tranh quyền.", "Đứng dậy với vết bầm nhưng chưa gãy cột sống.", None, None),
+                ("Bày trận phản tố ngược cả phe", {"schemes": 30, "scars": 2}, "Ngươi tung bản sao chép sổ sách của phe đối lập.", "Canh bạc sinh tử — thắng thì lật bàn, thua thì thân bại danh liệt.", "Cả triều đình nín thở chờ kết luận.", "⚔️ {label} mở phản vây giữa đại điện — máu nhuộm bậc thềm!", {"ty_le": 0.50, "bien_dong": {"merit": -35, "reputation": -20, "scars": 2}, "loi": "Bẫy ngụy tạo: chứng cứ bị đánh tráo, ngươi bị quy tội vu khống!"}),
             ],
         },
         {
@@ -333,9 +236,9 @@ SU_KIEN_THEO_BAC = {
             "tieu_de": "🔥 Đêm Huyết Yến rục rịch",
             "mo_ta": "Tin đồn lan khắp lục cung rằng ngai vị của {label} đang bị dòm ngó bởi nhiều thế lực.",
             "lua_chon": [
-                ("Mở yến mời phe trung lập", {"silver": -70, "prestige": 28, "reputation": 16}, "Ánh đèn rực sáng suốt đêm, tiếng đàn che lấp toan tính.", "Củng cố thế lực nhưng tốn kém lớn.", "Tạm khóa chặt cửa ngai vàng.", None),
-                ("Ra tay phủ đầu dằn mặt", {"schemes": 30, "reputation": -14, "scars": 2}, "Nhiều cái tên bị gạch khỏi danh sách dự tiệc.", "Dập tắt mầm mống phản loạn nhưng khiến cả cung căm phẫn.", "Quyền lực đẫm mùi thuốc súng.", "🔥 {label} ra tay phủ đầu trước thềm Huyết Yến — không khí đặc quánh!"),
-                ("Án binh bất động chờ sơ hở", {"merit": 24, "schemes": 16}, "Ngươi ngồi yên trên cao, để kẻ khác tự lộ mặt.", "Tiết kiệm tài nguyên nhưng có thể bị đánh bất ngờ.", "Đợi con mồi tự chui vào lưới.", None),
+                ("Mở yến mời phe trung lập", {"silver": -70, "prestige": 28, "reputation": 16}, "Ánh đèn rực sáng suốt đêm, tiếng đàn che lấp toan tính.", "Củng cố thế lực nhưng tốn kém lớn.", "Tạm khóa chặt cửa ngai vàng.", None, None),
+                ("Ra tay phủ đầu dằn mặt", {"schemes": 30, "reputation": -14, "scars": 2}, "Nhiều cái tên bị gạch khỏi danh sách dự tiệc.", "Dập tắt mầm mống phản loạn nhưng khiến cả cung căm phẫn.", "Quyền lực đẫm mùi thuốc súng.", "🔥 {label} ra tay phủ đầu trước thềm Huyết Yến — không khí đặc quánh!", {"ty_le": 0.40, "bien_dong": {"merit": -30, "scars": 1}, "loi": "Bẫy binh biến ngầm: phe bị gạch tên liên kết dâng sớ tập thể!"}),
+                ("Án binh bất động chờ sơ hở", {"merit": 24, "schemes": 16}, "Ngươi ngồi yên trên cao, để kẻ khác tự lộ mặt.", "Tiết kiệm tài nguyên nhưng có thể bị đánh bất ngờ.", "Đợi con mồi tự chui vào lưới.", None, None),
             ],
         },
     ],
