@@ -1,30 +1,63 @@
-# kb_hoang_hau.py — Kịch bản đỉnh cấp (Hoàng hậu)
+# kb_cao.py — Kịch bản bậc cao (Quý phi)
 
-SU_KIEN_HOANG_HAU = [
+SU_KIEN_CAO_GOC = [
     {
-        "ma": "hh_01",
-        "tieu_de": "👑 Phượng ấn bị niêm phong — Liên minh lục cung phát động",
+        "ma": "h_01",
+        "tieu_de": "🕸️ Tứ bề thọ địch — Sổ đen bị lật trước đại điện",
         "mo_ta": (
-            "Bình minh chưa ló dạng, {label} đã nghe tiếng chuông cảnh báo vang khắp Phượng Nghi Cung. "
-            "Ba đại gia tộc cùng dâng sớ ép giao phượng ấn trước mặt quần thần."
+            "Chưa kịp dứt lời thỉnh an, {label} đã thấy ba xấp mật tấu đặt chồng lên án kỷ. "
+            "Phe đối địch mở cuộc vây hãm có tính toán từng bước."
         ),
         "lua_chon": [
-            ("Đeo phượng ấn ra lâm triều đối chất", {"prestige": 36, "merit": 30, "scars": 1}, "{label} khoác triều phục đỏ rực, bước thẳng lên ngai giữa tiếng xì xào.", "Giữ trọn uy nghi đế hậu nhưng ép toàn bộ phe đối địch vào thế tử chiến.", "Không còn đường lùi cho bất kỳ ai trong hậu cung.", "👑 PHƯỢNG NGHI CUNG DẬY SÓNG: {label} mang phượng ấn ra lâm triều đối chất!", {"ty_le": 0.45, "bien_dong": {"merit": -55, "reputation": -25, "scars": 2}, "loi": "Bẫy ngọc tỷ: ấn triện bị tráo dấu mực giả ngay trước mặt ngự sử!"}),
-            ("Tuyên bố phế truất kẻ đứng đầu liên minh", {"schemes": 42, "reputation": -20, "scars": 2}, "Chiếu chỉ giáng chức vang lên lạnh lẽo giữa đại điện.", "Bẻ gãy mũi nhọn đối thủ nhưng làm dấy lên làn sóng oán hận khắp lục cung.", "Ngai vàng đẫm mùi thuốc súng, phe trung lập bắt đầu dao động.", "⚔️ {label} ra tay phế truất kẻ cầm đầu liên minh — hậu cung chia đôi chiến tuyến!", {"ty_le": 0.55, "bien_dong": {"merit": -60, "silver": -100, "scars": 2}, "loi": "Bẫy binh biến: cấm quân nửa vời đổi phe, ngươi bị vây hãm ngay trên thềm!"}),
-            ("Dùng ngân khố mua đứt hai phe nhỏ", {"silver": -160, "schemes": 28, "reputation": 12}, "Những rương vàng được mở ra trong im lặng trước thềm rạng sáng.", "Phá vỡ vòng vây nhanh chóng nhưng ngân khố kiệt quệ, nợ ân tình chồng chất.", "Liên minh tan rã, nhưng ai cũng biết ngôi vị đang được mua bằng tiền.", None, {"ty_le": 0.35, "bien_dong": {"reputation": -18, "scars": 2}, "loi": "Bẫy phản trắc: kẻ nhận vàng đem chứng từ giao nộp cho Thái hậu!"}),
+            ("Đưa ngân lượng bịt miệng toàn bộ", {"silver": -90, "schemes": 12}, "{label} ném một chồng ngân phiếu ra giữa sảnh.", "Tạm ém được miệng quan lại nhưng để lộ điểm yếu có thể bị mua chuộc.", "Vây hãm lùi nửa bước, nợ chồng chất.", None, {"ty_le": 0.45, "bien_dong": {"scars": 2, "reputation": -15}, "loi": "Bẫy liên hoàn: kẻ nhận bạc quay sang tố cáo ngươi hối lộ ngay tại chỗ!"}),
+            ("Lôi kẻ đứng sau ra chịu trận", {"schemes": 24, "reputation": -10, "scars": 1}, "{label} chỉ thẳng một cánh tay thân tín làm vật tế.", "Thoát án nhưng mất sạch lòng trung thành trong cung.", "Từ nay không ai dám đi cùng ngươi nữa.", "🕸️ {label} tế thân tín để thoát vây hãm — hậu cung rùng mình!", {"ty_le": 0.35, "bien_dong": {"merit": -25, "scars": 1}, "loi": "Bẫy phản cung: thân tín khai ngược lại, làm sụt Công trạng!"}),
+            ("Bày trận phản tố ngược cả phe", {"schemes": 30, "scars": 2}, "{label} tung bản sao chép sổ sách của phe đối lập.", "Canh bạc sinh tử — thắng thì lật bàn, thua thì thân bại danh liệt.", "Cả triều đình nín thở chờ kết luận.", "⚔️ {label} mở phản vây giữa đại điện — máu nhuộm bậc thềm!", {"ty_le": 0.50, "bien_dong": {"merit": -35, "reputation": -20, "scars": 2}, "loi": "Bẫy ngụy tạo: chứng cứ bị đánh tráo, ngươi bị quy tội vu khống!"}),
         ],
     },
     {
-        "ma": "hh_02",
-        "tieu_de": "🐍 Đêm Cửu Trùng — Hộp độc gửi thẳng tới Phượng Nghi Cung",
+        "ma": "h_02",
+        "tieu_de": "🔥 Đêm Huyết Yến rục rịch",
         "mo_ta": (
-            "Một chiếc hộp sơn son thếp vàng đặt trước cửa tẩm điện của {label}, kèm tờ giấy: "
-            "*\"Hoặc tự uống, hoặc đợi cả tộc chịu tội.\"*"
+            "Tin đồn lan khắp lục cung rằng ngai vị của {label} đang bị dòm ngó bởi nhiều thế lực. "
+            "Mỗi tiếng gõ cửa đêm nay đều mang mùi thuốc súng."
         ),
         "lua_chon": [
-            ("Triệu thái y & thị vệ niêm phong hiện trường", {"merit": 34, "prestige": 26, "reputation": 18}, "{label} không chạm vào hộp, ra lệnh phong tỏa toàn bộ hành lang.", "Lật ngược thế cờ thành công nhưng làm lộ điểm yếu an ninh của chính cung.", "Kẻ sát nhân tạm rút lui, nhưng mắt cú vọ đã soi khắp cung.", "🛡️ {label} phong tỏa Phượng Nghi Cung, bẻ gãy âm mưu hạ độc ngay trong đêm!", None),
-            ("Gửi trả hộp độc kèm đầu kẻ đưa tin", {"schemes": 40, "reputation": -24, "scars": 2}, "Lời đáp trả tàn nhẫn khiến cả lục cung im bặt đến rợn người.", "Trấn áp tuyệt đối bằng nỗi sợ nhưng mất sạch lòng dân và chính nghĩa.", "Từ nay mỗi giấc ngủ đều là một canh bạc.", "🩸 {label} đáp trả hộp độc bằng máu — không khí Tử Cấm Thành đặc quánh!", {"ty_le": 0.50, "bien_dong": {"merit": -50, "reputation": -20, "scars": 2}, "loi": "Bẫy nhận diện: kẻ đưa tin hóa ra là tử sĩ của phe thân cận ngươi!"}),
-            ("Cầu y chỉ từ Thái hậu để đổi ván", {"silver": -120, "prestige": 18, "reputation": 14}, "{label} hạ mình cầu viện bậc trưởng bối giữa đêm khuya.", "Giữ được tính mạng nhưng quyền sinh sát bị chia sẻ một nửa.", "Ngôi Hoàng hậu có thêm lớp khiên, nhưng không còn toàn quyền.", None, None),
+            ("Mở yến mời phe trung lập", {"silver": -70, "prestige": 28, "reputation": 16}, "Ánh đèn rực sáng suốt đêm, tiếng đàn che lấp toan tính.", "Củng cố thế lực nhưng tốn kém lớn.", "Tạm khóa chặt cửa ngai vàng.", None, None),
+            ("Ra tay phủ đầu dằn mặt", {"schemes": 30, "reputation": -14, "scars": 2}, "Nhiều cái tên bị gạch khỏi danh sách dự tiệc.", "Dập tắt mầm mống phản loạn nhưng khiến cả cung căm phẫn.", "Quyền lực đẫm mùi thuốc súng.", "🔥 {label} ra tay phủ đầu trước thềm Huyết Yến — không khí đặc quánh!", {"ty_le": 0.40, "bien_dong": {"merit": -30, "scars": 1}, "loi": "Bẫy binh biến ngầm: phe bị gạch tên liên kết dâng sớ tập thể!"}),
+            ("Án binh bất động chờ sơ hở", {"merit": 24, "schemes": 16}, "{label} ngồi yên trên cao, để kẻ khác tự lộ mặt.", "Tiết kiệm tài nguyên nhưng có thể bị đánh bất ngờ.", "Đợi con mồi tự chui vào lưới.", None, None),
+        ],
+    },
+    {
+        "ma": "h_03",
+        "tieu_de": "🗝️ Chìa khóa hầm lưu trữ bị sao chép",
+        "mo_ta": (
+            "Hồ sơ xét phong đêm qua có dấu hiệu bị lật mở; {label} nắm giữ chiếc chìa khóa duy nhất "
+            "nhưng lại có kẻ mang bản sao đúng lúc."
+        ),
+        "lua_chon": [
+            ("Niêm phong lại cùng thái giám giám sát", {"merit": 32, "reputation": 16}, "{label} chọn minh bạch tuyệt đối trước quần thần.", "Củng cố chính danh, khó bị đánh bật.", "Phe đối lập hụt đòn.", None, None),
+            ("Tráo một trang hồ sơ then chốt", {"schemes": 32, "merit": 22, "scars": 2}, "{label} sửa vận mệnh đối thủ trong im lặng.", "Đòn chí mạng nhưng cực kỳ nguy hiểm.", "Chỉ cần sơ suất là thân bại danh liệt.", "🗝️ Hồ sơ xét phong biến động dữ dội quanh {label}!", {"ty_le": 0.45, "bien_dong": {"merit": -35, "reputation": -20, "scars": 2}, "loi": "Bẫy tang chứng: bị phát hiện tráo hồ sơ ngay trước mặt ngự sử!"}),
+            ("Bán tin cho phe đối địch", {"silver": 120, "reputation": -16, "scars": 1}, "{label} trục lợi trên hỗn loạn.", "Ngân lượng dồi dào nhưng mất niềm tin.", "Bị cô lập trong hậu cung.", None, None),
         ],
     },
 ]
+
+def _mo_rong_cao(base: list[dict]) -> list[dict]:
+    bien_the = [
+        ("ngoại_thích", "🏛️ Ngoại thích dâng sớ ép hôn phối", "Triều thần nhắc lại mối hôn sự cũ để thử lòng trung thành của {label}."),
+        ("ngân_khố", "💰 Sổ chi tiêu lục cung bị kiểm toán", "Khoản bạc ban thưởng của cung {label} bỗng bị đem ra đối chất công khai."),
+        ("ám_tiễn", "🏹 Mũi tên cảnh cáo găm trước cổng điện", "Bình minh lên, tấm lụa mang mật ngữ ghim chặt trên cột điện của {label}."),
+        ("đổi_phe", "🎭 Cánh tay phải nhận thư mời sang phe khác", "Tin mật báo rằng tâm phúc của {label} đang dao động trước lời hứa phong tước."),
+    ]
+    out = list(base)
+    for tag, title, desc in bien_the:
+        src = base[len(out) % len(base)]
+        out.append({
+            "ma": f"h_var_{tag}",
+            "tieu_de": title,
+            "mo_ta": desc + " " + src["mo_ta"],
+            "lua_chon": src["lua_chon"],
+        })
+    return out
+
+SU_KIEN_CAO = _mo_rong_cao(SU_KIEN_CAO_GOC)
