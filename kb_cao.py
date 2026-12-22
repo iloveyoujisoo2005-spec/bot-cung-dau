@@ -1,6 +1,6 @@
 # kb_cao.py — Kịch bản bậc cao (Quý phi)
 
-SU_KIEN_CAO = [
+SU_KIEN_CAO_GOC = [
     {
         "ma": "h_01",
         "tieu_de": "🕸️ Tứ bề thọ địch — Sổ đen bị lật trước đại điện",
@@ -27,4 +27,37 @@ SU_KIEN_CAO = [
             ("Án binh bất động chờ sơ hở", {"merit": 24, "schemes": 16}, "{label} ngồi yên trên cao, để kẻ khác tự lộ mặt.", "Tiết kiệm tài nguyên nhưng có thể bị đánh bất ngờ.", "Đợi con mồi tự chui vào lưới.", None, None),
         ],
     },
+    {
+        "ma": "h_03",
+        "tieu_de": "🗝️ Chìa khóa hầm lưu trữ bị sao chép",
+        "mo_ta": (
+            "Hồ sơ xét phong đêm qua có dấu hiệu bị lật mở; {label} nắm giữ chiếc chìa khóa duy nhất "
+            "nhưng lại có kẻ mang bản sao đúng lúc."
+        ),
+        "lua_chon": [
+            ("Niêm phong lại cùng thái giám giám sát", {"merit": 32, "reputation": 16}, "{label} chọn minh bạch tuyệt đối trước quần thần.", "Củng cố chính danh, khó bị đánh bật.", "Phe đối lập hụt đòn.", None, None),
+            ("Tráo một trang hồ sơ then chốt", {"schemes": 32, "merit": 22, "scars": 2}, "{label} sửa vận mệnh đối thủ trong im lặng.", "Đòn chí mạng nhưng cực kỳ nguy hiểm.", "Chỉ cần sơ suất là thân bại danh liệt.", "🗝️ Hồ sơ xét phong biến động dữ dội quanh {label}!", {"ty_le": 0.45, "bien_dong": {"merit": -35, "reputation": -20, "scars": 2}, "loi": "Bẫy tang chứng: bị phát hiện tráo hồ sơ ngay trước mặt ngự sử!"}),
+            ("Bán tin cho phe đối địch", {"silver": 120, "reputation": -16, "scars": 1}, "{label} trục lợi trên hỗn loạn.", "Ngân lượng dồi dào nhưng mất niềm tin.", "Bị cô lập trong hậu cung.", None, None),
+        ],
+    },
 ]
+
+def _mo_rong_cao(base: list[dict]) -> list[dict]:
+    bien_the = [
+        ("ngoại_thích", "🏛️ Ngoại thích dâng sớ ép hôn phối", "Triều thần nhắc lại mối hôn sự cũ để thử lòng trung thành của {label}."),
+        ("ngân_khố", "💰 Sổ chi tiêu lục cung bị kiểm toán", "Khoản bạc ban thưởng của cung {label} bỗng bị đem ra đối chất công khai."),
+        ("ám_tiễn", "🏹 Mũi tên cảnh cáo găm trước cổng điện", "Bình minh lên, tấm lụa mang mật ngữ ghim chặt trên cột điện của {label}."),
+        ("đổi_phe", "🎭 Cánh tay phải nhận thư mời sang phe khác", "Tin mật báo rằng tâm phúc của {label} đang dao động trước lời hứa phong tước."),
+    ]
+    out = list(base)
+    for tag, title, desc in bien_the:
+        src = base[len(out) % len(base)]
+        out.append({
+            "ma": f"h_var_{tag}",
+            "tieu_de": title,
+            "mo_ta": desc + " " + src["mo_ta"],
+            "lua_chon": src["lua_chon"],
+        })
+    return out
+
+SU_KIEN_CAO = _mo_rong_cao(SU_KIEN_CAO_GOC)
