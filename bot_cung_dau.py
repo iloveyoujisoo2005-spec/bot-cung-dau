@@ -12,11 +12,13 @@ from aiohttp import web, ClientSession
 from kich_ban_cung_dau import (
     SU_KIEN_NOI_NHIP,
     SU_KIEN_THEO_BAC,
+    SU_KIEN_THEO_CAP,
     SU_KIEN_HOANG_HAU,
 )
 
 DATA_FILE = "cung_dau_data.json"
 NEWS_CHANNEL_NAME = "tin-tuc-cung-dinh"
+EVENT_CHANNEL_NAME = "su-kien-hau-cung"
 
 EVENT_INTERVAL_MIN = 90
 EVENT_INTERVAL_MAX = 180
@@ -24,13 +26,19 @@ THINHAN_COOLDOWN = 15
 RUMOR_COOLDOWN = 0
 
 BAC_DIEU_KIEN = {
-    0: {"ten": "Cung nữ",     "cong": 0,   "danh_tieng": 0,  "toi_da_vet_nho": 99, "he_so": 1.00},
-    1: {"ten": "Thường tại",  "cong": 60,  "danh_tieng": 25, "toi_da_vet_nho": 6,  "he_so": 1.20},
-    2: {"ten": "Tài nhân",    "cong": 150, "danh_tieng": 35, "toi_da_vet_nho": 5,  "he_so": 1.45},
-    3: {"ten": "Chiêu nghi",  "cong": 270, "danh_tieng": 45, "toi_da_vet_nho": 4,  "he_so": 1.75},
-    4: {"ten": "Quý phi",     "cong": 420, "danh_tieng": 55, "toi_da_vet_nho": 3,  "he_so": 2.10},
-    5: {"ten": "Hoàng hậu",   "cong": 600, "danh_tieng": 65, "toi_da_vet_nho": 2,  "he_so": 2.50},
+    0:  {"ten": "Cung nữ",       "cong": 0,    "danh_tieng": 0,  "toi_da_vet_nho": 99, "he_so": 1.00},
+    1:  {"ten": "Thường tại",    "cong": 40,   "danh_tieng": 15, "toi_da_vet_nho": 10, "he_so": 1.10},
+    2:  {"ten": "Đáp ứng",       "cong": 90,   "danh_tieng": 20, "toi_da_vet_nho": 9,  "he_so": 1.20},
+    3:  {"ten": "Tài nhân",      "cong": 150,  "danh_tieng": 25, "toi_da_vet_nho": 8,  "he_so": 1.35},
+    4:  {"ten": "Mỹ nhân",       "cong": 220,  "danh_tieng": 30, "toi_da_vet_nho": 7,  "he_so": 1.50},
+    5:  {"ten": "Tiệp dư",       "cong": 300,  "danh_tieng": 35, "toi_da_vet_nho": 6,  "he_so": 1.65},
+    6:  {"ten": "Dung hoa",      "cong": 390,  "danh_tieng": 40, "toi_da_vet_nho": 5,  "he_so": 1.80},
+    7:  {"ten": "Chiêu nghi",    "cong": 490,  "danh_tieng": 45, "toi_da_vet_nho": 4,  "he_so": 1.95},
+    8:  {"ten": "Đức phi",       "cong": 600,  "danh_tieng": 50, "toi_da_vet_nho": 3,  "he_so": 2.15},
+    9:  {"ten": "Quý phi",       "cong": 720,  "danh_tieng": 55, "toi_da_vet_nho": 3,  "he_so": 2.35},
+    10: {"ten": "Hoàng hậu",     "cong": 860,  "danh_tieng": 65, "toi_da_vet_nho": 2,  "he_so": 2.60},
 }
+EMPRESS_RANK_INDEX = 10
 RANKS = [(BAC_DIEU_KIEN[i]["ten"], BAC_DIEU_KIEN[i]["cong"]) for i in range(len(BAC_DIEU_KIEN))]
 
 STAT_LABELS = {
@@ -154,7 +162,7 @@ def ap_he_so_vay_ham(p: Dict[str, Any], deltas: Dict[str, int]) -> Dict[str, int
         k: (int(round(v * he_so)) if v < 0 and k in ("silver", "merit", "reputation") else v)
         for k, v in deltas.items()
     }
-    if rank_idx >= 2 and p.get("scars", 0) >= 2 and any(x < 0 for x in deltas.values()):
+    if rank_idx >= 3 and p.get("scars", 0) >= 2 and any(x < 0 for x in deltas.values()):
         out["scars"] = out.get("scars", 0) + 1
     return out
 
@@ -170,7 +178,7 @@ def chon_su_kien_khong_lap(p: Dict[str, Any], pool: list[dict]) -> dict:
     ev = random.choice(avail)
     if "ma" in ev:
         p["seen_events"].append(ev["ma"])
-        p["seen_events"] = p["seen_events"][-100:]
+        p["seen_events"] = p["seen_events"][-250:]
     return ev
 
 def apply_deltas(p: Dict[str, Any], deltas: Dict[str, int]) -> str:
@@ -232,11 +240,11 @@ async def set_empress(
     already_emp = str(prev_emp) == str(user_id)
     bot.data["empress_id"] = str(user_id)
     p = ensure_player(bot.data, user_id)
-    p["rank_index"], p["rank"] = 5, "Hoàng hậu"
+    p["rank_index"], p["rank"] = EMPRESS_RANK_INDEX, "Hoàng hậu"
     if prev_emp and str(prev_emp) != str(user_id):
         old_p = ensure_player(bot.data, int(prev_emp))
-        if int(old_p.get("rank_index", 0)) >= 5:
-            old_p["rank_index"], old_p["rank"] = 4, "Quý phi"
+        if int(old_p.get("rank_index", 0)) >= EMPRESS_RANK_INDEX:
+            old_p["rank_index"], old_p["rank"] = 9, "Quý phi"
     record_consequence(p, "Đăng cơ", "Chính thức mang phượng ấn Hoàng hậu.")
     await save_data_async(bot.data)
     if not already_emp:
@@ -263,7 +271,7 @@ async def check_and_sync_rank(
         p["rank_index"], p["rank"] = cur, new_name
         changed = True
         record_consequence(p, "Thăng vị", f"{old_name} -> {new_name}")
-        if cur == 5 and not bot.data.get("empress_id"):
+        if cur == EMPRESS_RANK_INDEX and not bot.data.get("empress_id"):
             crowned_headline = f"{player_label(user_id)} hội đủ công danh, bước qua ngưỡng cửa **{new_name}**."
     if changed:
         await save_data_async(bot.data)
@@ -273,18 +281,20 @@ async def check_and_sync_rank(
     return p["rank"] if changed else None
 
 def display_title(uid_str: str, p: Dict[str, Any], top_qp: bool = False) -> str:
-    if str(bot.data.get("empress_id")) == uid_str or int(p.get("rank_index", 0)) >= 5:
+    if str(bot.data.get("empress_id")) == uid_str or int(p.get("rank_index", 0)) >= EMPRESS_RANK_INDEX:
         return "Hoàng hậu"
     r = p.get("rank") or get_rank(p.get("merit", 0))
     return "Đệ nhất Quý phi" if (r == "Quý phi" and top_qp) else r
 
 def pick_pool_for_player(p: Dict[str, Any], uid_str: str) -> list[dict]:
-    idx = int(p.get("rank_index", 0))
-    if bot.data.get("empress_id") == uid_str or idx >= 5:
-        return SU_KIEN_HOANG_HAU or SU_KIEN_NOI_NHIP
-    if idx >= 4:
+    idx = max(0, min(EMPRESS_RANK_INDEX, int(p.get("rank_index", 0))))
+    if str(bot.data.get("empress_id")) == uid_str or idx >= EMPRESS_RANK_INDEX:
+        return SU_KIEN_THEO_CAP.get(EMPRESS_RANK_INDEX) or SU_KIEN_HOANG_HAU or SU_KIEN_NOI_NHIP
+    if isinstance(SU_KIEN_THEO_CAP, dict) and SU_KIEN_THEO_CAP.get(idx):
+        return SU_KIEN_THEO_CAP[idx]
+    if idx >= 7:
         return SU_KIEN_THEO_BAC.get("cao", SU_KIEN_NOI_NHIP)
-    if idx >= 2:
+    if idx >= 3:
         return SU_KIEN_THEO_BAC.get("trung", SU_KIEN_NOI_NHIP)
     return (SU_KIEN_THEO_BAC.get("thap", []) + SU_KIEN_NOI_NHIP) or SU_KIEN_NOI_NHIP
 
@@ -450,7 +460,7 @@ class Chapter3View(discord.ui.View):
             await i.response.send_message("Đây là lựa chọn của người khác!", ephemeral=True)
             return
         p = ensure_player(bot.data, self.user_id)
-        if (p["merit"] + p["schemes"] + p["prestige"]) >= 500 or random.random() < 0.5:
+        if (p["merit"] + p["schemes"] + p["prestige"]) >= 900 or random.random() < 0.5:
             deltas = {"merit": 120, "prestige": 40, "scars": 1}
             if "phuong_an_huyet" not in p["flags"]:
                 p["flags"].append("phuong_an_huyet")
@@ -558,32 +568,21 @@ class ConfirmResetView(discord.ui.View):
         if i.user.id != self.user_id:
             await i.response.send_message("Đây là xác nhận của người khác!", ephemeral=True)
             return
-
         uid_str = str(self.user_id)
         old_name = bot.data["players"].get(uid_str, {}).get("name") or i.user.display_name
-
         if str(bot.data.get("empress_id")) == uid_str:
             bot.data["empress_id"] = None
-
         bot.data["players"].pop(uid_str, None)
         ensure_player(bot.data, self.user_id, old_name)
         await save_data_async(bot.data)
-
-        await i.response.edit_message(
-            embed=chapter_embed(self.user_id, 1),
-            view=Chapter1View(self.user_id),
-        )
+        await i.response.edit_message(embed=chapter_embed(self.user_id, 1), view=Chapter1View(self.user_id))
 
     @discord.ui.button(label="Hủy", style=discord.ButtonStyle.secondary)
     async def cancel(self, i: discord.Interaction, b: discord.ui.Button):
         if i.user.id != self.user_id:
             await i.response.send_message("Đây là xác nhận của người khác!", ephemeral=True)
             return
-        await i.response.edit_message(
-            content="❎ Đã hủy chơi lại. Dữ liệu hiện tại được giữ nguyên.",
-            embed=None,
-            view=None,
-        )
+        await i.response.edit_message(content="❎ Đã hủy chơi lại. Dữ liệu hiện tại được giữ nguyên.", embed=None, view=None)
 
 @bot.tree.command(name="nhap-cung", description="Nhập cung từ Cung nữ & mở hồi cốt truyện")
 async def nhap_cung(i: discord.Interaction, ten_nhan_vat: Optional[str] = None):
@@ -676,8 +675,8 @@ async def hach_toi(i: discord.Interaction, muc_tieu: Optional[discord.Member] = 
 @bot.tree.command(name="tranh-ngoi", description="Khiêu chiến giành ngôi Hoàng hậu (cần Quý phi)")
 async def tranh_ngoi(i: discord.Interaction):
     p = ensure_player(bot.data, i.user.id, i.user.display_name)
-    if int(p.get("rank_index", 0)) < 4 and p.get("merit", 0) < 420:
-        await i.response.send_message("Cần đạt **Quý phi** (420 Công trạng).", ephemeral=True)
+    if int(p.get("rank_index", 0)) < 9 and p.get("merit", 0) < 720:
+        await i.response.send_message("Cần đạt **Quý phi** (720 Công trạng).", ephemeral=True)
         return
     cur_emp = bot.data.get("empress_id")
     if not cur_emp or str(cur_emp) == str(i.user.id):
@@ -756,7 +755,7 @@ async def random_event_loop():
             ev = chon_su_kien_khong_lap(p, pick_pool_for_player(p, uid_str))
             await save_data_async(bot.data)
             for g in bot.guilds:
-                ch = discord.utils.get(g.text_channels, name=NEWS_CHANNEL_NAME)
+                ch = discord.utils.get(g.text_channels, name=EVENT_CHANNEL_NAME)
                 if ch:
                     await ch.send(
                         content=f"🔔 <@{uid_str}>!",
