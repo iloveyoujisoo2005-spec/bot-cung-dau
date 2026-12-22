@@ -43,17 +43,19 @@ STAT_LABELS = {
 }
 
 FLAG_LABELS = {
-    "mat_chung_boc_gam": "Mật chứng bọc gấm",
-    "dong_minh_thuong_thu": "Đồng minh nhà Thượng thư",
-    "the_mien_tu": "Thẻ miễn tử",
+    "ngoc_bai_vang_chu": "Ngọc bài vắng chủ",
+    "phe_ta_tuong": "Khế ước phe Tả Tướng",
+    "mat_chieu_lap_tu": "Mật chiếu lập tự",
     "phuong_an_huyet": "Phượng ấn huyết thệ",
 }
 
 NPC_RIVALS = [
-    ("Phe Dư Luận Chính Cung", 40, "Sổ đen đang chĩa mũi dùi về phía ngươi."),
-    ("Quản Sự Sổ Đen", 25, "Từng dòng công trạng bị đem ra mổ xẻ trước mặt mọi người."),
-    ("Cung Nữ Đứng Sau Rèm", 35, "Lời xì xầm lan nhanh hơn cả bước chân thị vệ."),
+    ("Ngự Sử Đài Thanh Lưu", 40, "Tấu sớ đàn hặc đặt thẳng lên án thư."),
+    ("Nội Thị Giám Sổ Đen", 25, "Từng mốc ra vào cung cấm bị đối chiếu."),
+    ("Nhóm Phi Tần Liên Minh", 35, "Ánh mắt sau bình phong chờ sơ hở."),
 ]
+
+SAVE_LOCK = asyncio.Lock()
 
 def default_data() -> Dict[str, Any]:
     return {"empress_id": None, "reign_count": 0, "players": {}}
@@ -61,12 +63,24 @@ def default_data() -> Dict[str, Any]:
 def load_data() -> Dict[str, Any]:
     if not os.path.exists(DATA_FILE):
         return default_data()
-    with open(DATA_FILE, "r", encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            return default_data()
+        data.setdefault("empress_id", None)
+        data.setdefault("reign_count", 0)
+        data.setdefault("players", {})
+        return data
+    except Exception:
+        return default_data()
 
-def save_data(data: Dict[str, Any]) -> None:
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+async def save_data_async(data: Dict[str, Any]) -> None:
+    async with SAVE_LOCK:
+        tmp_file = f"{DATA_FILE}.tmp"
+        with open(tmp_file, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_file, DATA_FILE)
 
 def ensure_player(data: Dict[str, Any], user_id: int, default_name: Optional[str] = None) -> Dict[str, Any]:
     k = str(user_id)
@@ -80,8 +94,8 @@ def ensure_player(data: Dict[str, Any], user_id: int, default_name: Optional[str
             "reputation": 50,
             "schemes": 20,
             "prestige": 20,
-            "last_thinhan": 0,
-            "last_rumor": 0,
+            "last_thinhan": 0.0,
+            "last_rumor": 0.0,
             "chapter": 1,
             "route": "Chưa rõ",
             "flags": [],
@@ -93,6 +107,16 @@ def ensure_player(data: Dict[str, Any], user_id: int, default_name: Optional[str
     p.setdefault("name", default_name or "Vô danh tú nữ")
     p.setdefault("rank", "Cung nữ")
     p.setdefault("rank_index", 0)
+    p.setdefault("silver", 100)
+    p.setdefault("merit", 0)
+    p.setdefault("reputation", 50)
+    p.setdefault("schemes", 20)
+    p.setdefault("prestige", 20)
+    p.setdefault("last_thinhan", 0.0)
+    p.setdefault("last_rumor", 0.0)
+    p.setdefault("chapter", 1)
+    p.setdefault("route", "Chưa rõ")
+    p.setdefault("scars", 0)
     p.setdefault("flags", [])
     p.setdefault("history", [])
     p.setdefault("seen_events", [])
@@ -124,12 +148,13 @@ def kiem_tra_dieu_kien_thang_bac(p: Dict[str, Any], target_idx: int) -> tuple[bo
     return (False, "; ".join(ly_do)) if ly_do else (True, "Đủ cửa")
 
 def ap_he_so_vay_ham(p: Dict[str, Any], deltas: Dict[str, int]) -> Dict[str, int]:
-    he_so = BAC_DIEU_KIEN[int(p.get("rank_index", 0))]["he_so"]
+    rank_idx = max(0, min(len(BAC_DIEU_KIEN) - 1, int(p.get("rank_index", 0))))
+    he_so = BAC_DIEU_KIEN[rank_idx]["he_so"]
     out = {
         k: (int(round(v * he_so)) if v < 0 and k in ("silver", "merit", "reputation") else v)
         for k, v in deltas.items()
     }
-    if int(p.get("rank_index", 0)) >= 2 and p.get("scars", 0) >= 2 and any(x < 0 for x in deltas.values()):
+    if rank_idx >= 2 and p.get("scars", 0) >= 2 and any(x < 0 for x in deltas.values()):
         out["scars"] = out.get("scars", 0) + 1
     return out
 
@@ -137,14 +162,15 @@ def chon_su_kien_khong_lap(p: Dict[str, Any], pool: list[dict]) -> dict:
     if not pool:
         pool = SU_KIEN_NOI_NHIP
     seen = set(p.setdefault("seen_events", []))
-    avail = [ev for ev in pool if ev["ma"] not in seen]
+    avail = [ev for ev in pool if ev.get("ma") not in seen]
     if not avail:
-        ids = {ev["ma"] for ev in pool}
+        ids = {ev.get("ma") for ev in pool}
         p["seen_events"] = [m for m in p["seen_events"] if m not in ids]
         avail = pool
     ev = random.choice(avail)
-    p["seen_events"].append(ev["ma"])
-    p["seen_events"] = p["seen_events"][-100:]
+    if "ma" in ev:
+        p["seen_events"].append(ev["ma"])
+        p["seen_events"] = p["seen_events"][-100:]
     return ev
 
 def apply_deltas(p: Dict[str, Any], deltas: Dict[str, int]) -> str:
@@ -152,7 +178,11 @@ def apply_deltas(p: Dict[str, Any], deltas: Dict[str, int]) -> str:
     for k, v in deltas.items():
         if not v:
             continue
-        p[k] = max(0, min(100, p.get(k, 0) + v)) if k == "reputation" else max(0, p.get(k, 0) + v)
+        cur = p.get(k, 0)
+        if k == "reputation":
+            p[k] = max(0, min(100, cur + v))
+        else:
+            p[k] = max(0, cur + v)
         parts.append(f"{'+' if v > 0 else ''}{v} {STAT_LABELS.get(k, k)}")
     return ", ".join(parts) if parts else "Không đổi"
 
@@ -164,18 +194,65 @@ def player_label(user_id: int) -> str:
     name = bot.data["players"].get(str(user_id), {}).get("name", "Vô danh tú nữ")
     return f"**{name}** (<@{user_id}>)"
 
-async def broadcast_server(guild: Optional[discord.Guild], fallback: Optional[discord.abc.Messageable], text: str) -> None:
-    ch = discord.utils.get(guild.text_channels, name=NEWS_CHANNEL_NAME) if guild else None
-    if ch:
-        await ch.send(f"📣 {text}")
-    elif fallback:
-        await fallback.send(f"📣 {text}")
+async def announce_empress_coronation(
+    guild: Optional[discord.Guild],
+    fallback: Optional[discord.abc.Messageable],
+    user_id: int,
+    headline: str,
+    prev_empress_id: Optional[str] = None,
+) -> None:
+    """Chỉ thông báo ra #tin-tuc-cung-dinh khi có người đăng cơ / lên ngôi Hoàng hậu."""
+    bot.data["reign_count"] = int(bot.data.get("reign_count", 0)) + 1
+    reign_no = bot.data["reign_count"]
+    desc = f"{headline}\n\nTriều đại thứ **{reign_no}** tại Thiên Khuyết Cung chính thức mở màn."
+    if prev_empress_id and str(prev_empress_id) != str(user_id):
+        desc += f"\nCựu chủ trung cung: {player_label(int(prev_empress_id))} lui về vị Quý phi."
+    embed = discord.Embed(
+        title="👑 CHIẾU ĐĂNG CƠ HOÀNG HẬU",
+        description=desc,
+        color=discord.Color.gold(),
+    )
+    allowed = discord.AllowedMentions(everyone=False, users=True, roles=False)
+    channel = discord.utils.get(guild.text_channels, name=NEWS_CHANNEL_NAME) if guild else None
+    target = channel or fallback
+    if not target:
+        return
+    try:
+        await target.send(content=f"👑 {player_label(user_id)} đã lên ngôi **Hoàng hậu**!", embed=embed, allowed_mentions=allowed)
+    except Exception:
+        pass
 
-async def check_and_announce_rank_up(user_id: int, guild: Optional[discord.Guild], fallback: Optional[discord.abc.Messageable]) -> None:
+async def set_empress(
+    user_id: int,
+    guild: Optional[discord.Guild],
+    fallback: Optional[discord.abc.Messageable],
+    headline: str,
+) -> None:
+    prev_emp = bot.data.get("empress_id")
+    already_emp = str(prev_emp) == str(user_id)
+    bot.data["empress_id"] = str(user_id)
+    p = ensure_player(bot.data, user_id)
+    p["rank_index"], p["rank"] = 5, "Hoàng hậu"
+    if prev_emp and str(prev_emp) != str(user_id):
+        old_p = ensure_player(bot.data, int(prev_emp))
+        if int(old_p.get("rank_index", 0)) >= 5:
+            old_p["rank_index"], old_p["rank"] = 4, "Quý phi"
+    record_consequence(p, "Đăng cơ", "Chính thức mang phượng ấn Hoàng hậu.")
+    await save_data_async(bot.data)
+    if not already_emp:
+        await announce_empress_coronation(guild, fallback, user_id, headline, prev_emp)
+
+async def check_and_sync_rank(
+    user_id: int,
+    guild: Optional[discord.Guild],
+    fallback: Optional[discord.abc.Messageable],
+) -> Optional[str]:
+    """Cập nhật bậc nội bộ; chỉ phát chiếu cáo ra #tin-tuc-cung-dinh nếu chạm ngôi Hoàng hậu."""
     p = ensure_player(bot.data, user_id)
     cur = int(p.get("rank_index", 0))
     target = get_rank_index(p.get("merit", 0))
     changed = False
+    crowned_headline: Optional[str] = None
     while cur < target:
         ok, _ = kiem_tra_dieu_kien_thang_bac(p, cur + 1)
         if not ok:
@@ -185,22 +262,15 @@ async def check_and_announce_rank_up(user_id: int, guild: Optional[discord.Guild
         new_name = BAC_DIEU_KIEN[cur]["ten"]
         p["rank_index"], p["rank"] = cur, new_name
         changed = True
+        record_consequence(p, "Thăng vị", f"{old_name} -> {new_name}")
         if cur == 5 and not bot.data.get("empress_id"):
-            bot.data["empress_id"] = str(user_id)
-            bot.data["reign_count"] = bot.data.get("reign_count", 0) + 1
-        record_consequence(p, "Thăng vị", f"{old_name} → {new_name}")
-        embed = discord.Embed(
-            title="🏯 CHIẾU CÁO THĂNG VỊ",
-            description=f"{player_label(user_id)} thăng từ **{old_name}** lên **{new_name}**!",
-            color=discord.Color.gold(),
-        )
-        ch = discord.utils.get(guild.text_channels, name=NEWS_CHANNEL_NAME) if guild else None
-        if ch:
-            await ch.send(content=f"@everyone 🏮 {player_label(user_id)} thăng **{new_name}**!", embed=embed)
-        elif fallback:
-            await fallback.send(content=f"🏮 {player_label(user_id)} thăng **{new_name}**!", embed=embed)
+            crowned_headline = f"{player_label(user_id)} hội đủ công danh, bước qua ngưỡng cửa **{new_name}**."
     if changed:
-        save_data(bot.data)
+        await save_data_async(bot.data)
+    if crowned_headline:
+        await set_empress(user_id, guild, fallback, crowned_headline)
+        return "Hoàng hậu"
+    return p["rank"] if changed else None
 
 def display_title(uid_str: str, p: Dict[str, Any], top_qp: bool = False) -> str:
     if str(bot.data.get("empress_id")) == uid_str or int(p.get("rank_index", 0)) >= 5:
@@ -220,7 +290,8 @@ def pick_pool_for_player(p: Dict[str, Any], uid_str: str) -> list[dict]:
 
 class CungDauBot(discord.Client):
     def __init__(self):
-        super().__init__(intents=discord.Intents.default())
+        intents = discord.Intents.default()
+        super().__init__(intents=intents)
         self.tree = app_commands.CommandTree(self)
         self.data = load_data()
 
@@ -233,20 +304,29 @@ def chapter_embed(user_id: int, ch: int) -> discord.Embed:
     p = ensure_player(bot.data, user_id)
     if ch == 1:
         return discord.Embed(
-            title="📜 CHƯƠNG 1: ĐÊM TUYỂN TÚ",
-            description=f"{player_label(user_id)} khởi đầu từ **Cung nữ**. Ma ma dúi túi gấm bảo gài vào hành lý tiểu thư nhà Thượng thư.",
+            title="📜 HỒI 1: BIÊN NIÊN THIÊN KHUYẾT",
+            description=(
+                f"{player_label(user_id)} bước vào hậu cung thời **Lệ Chiếu** — nơi ngai phượng bỏ trống "
+                "sau biến cố triều thần. Trong tay có một mảnh **Ngọc bài vắng chủ**."
+            ),
             color=discord.Color.gold(),
         )
     if ch == 2:
-        bonus = "\n*🗡️ Có Mật chứng bọc gấm trong tay.*" if "mat_chung_boc_gam" in p.get("flags", []) else ""
+        bonus = "\n*🗝️ Đang giữ Mật chiếu lập tự — đủ sức xoay trục phe phái.*" if "mat_chieu_lap_tu" in p.get("flags", []) else ""
         return discord.Embed(
-            title="🍵 CHƯƠNG 2: CHÉN TRÀ ĐỘC",
-            description=f"{player_label(user_id)} thấy **Quý phi** sai người pha độc vào trà ngự.{bonus}",
+            title="🕯️ HỒI 2: MẬT CHIẾU TRƯỚC ĐIỆN THANH TÂM",
+            description=(
+                f"{player_label(user_id)} đứng giữa hai luồng tấu sớ: Tả Tướng muốn lập nhiếp chính, "
+                f"còn Trung Cung cũ đang dò xét ngọc ấn.{bonus}"
+            ),
             color=discord.Color.dark_purple(),
         )
     return discord.Embed(
-        title="👑 CHƯƠNG 3: ĐÊM PHẾ HẬU & TRANH PHƯỢNG ẤN",
-        description=f"Liên minh dâng mật chiếu ép giao phượng ấn. {player_label(user_id)} chọn thế cờ cuối.",
+        title="👑 HỒI 3: ĐÊM KHAI PHƯỢNG ẤN",
+        description=(
+            f"Chuông Tam Canh điểm vang. {player_label(user_id)} phải chọn một nước cờ cuối "
+            "để định đoạt ngôi **Hoàng hậu** hay lùi về giữ toàn cục."
+        ),
         color=discord.Color.red(),
     )
 
@@ -259,10 +339,10 @@ def cons_embed(user_id: int, title: str, opt: str, scene: str, cons: str, after:
 
 class NextTurnView(discord.ui.View):
     def __init__(self, user_id: int, unlock_ch: Optional[int] = None):
-        super().__init__(timeout=300)
+        super().__init__(timeout=900)
         self.user_id = user_id
         if unlock_ch in (2, 3):
-            btn = discord.ui.Button(label=f"📜 Vào Chương {unlock_ch}", style=discord.ButtonStyle.success)
+            btn = discord.ui.Button(label=f"📜 Vào Hồi {unlock_ch}", style=discord.ButtonStyle.success)
             btn.callback = self._open_ch(unlock_ch)
             self.add_item(btn)
 
@@ -275,14 +355,14 @@ class NextTurnView(discord.ui.View):
             await interaction.response.send_message(embed=chapter_embed(self.user_id, ch), view=view)
         return cb
 
-    @discord.ui.button(label="⚡ Chơi tiếp lượt kế", style=discord.ButtonStyle.primary)
+    @discord.ui.button(label="⚡ Đi tiếp nước cờ", style=discord.ButtonStyle.primary)
     async def next_ev(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user.id != self.user_id:
             await interaction.response.send_message("Đây là lượt của người khác!", ephemeral=True)
             return
         p = ensure_player(bot.data, self.user_id)
         ev = chon_su_kien_khong_lap(p, pick_pool_for_player(p, str(self.user_id)))
-        save_data(bot.data)
+        await save_data_async(bot.data)
         await interaction.response.send_message(
             embed=discord.Embed(title=ev["tieu_de"], description=ev["mo_ta"].format(label=player_label(self.user_id)), color=discord.Color.teal()),
             view=RandomEventView(self.user_id, ev),
@@ -290,10 +370,10 @@ class NextTurnView(discord.ui.View):
 
 class Chapter1View(discord.ui.View):
     def __init__(self, user_id: int):
-        super().__init__(timeout=300)
+        super().__init__(timeout=900)
         self.user_id = user_id
 
-    async def _done(self, interaction: discord.Interaction, label: str, route: str, deltas: Dict[str, int], cons: str, flag: Optional[str], news: str):
+    async def _done(self, interaction: discord.Interaction, label: str, route: str, deltas: Dict[str, int], cons: str, flag: Optional[str]):
         if interaction.user.id != self.user_id:
             await interaction.response.send_message("Đây là lựa chọn của người khác!", ephemeral=True)
             return
@@ -302,31 +382,33 @@ class Chapter1View(discord.ui.View):
         if flag and flag not in p["flags"]:
             p["flags"].append(flag)
         d_str = apply_deltas(p, deltas)
-        record_consequence(p, "Chương 1", cons)
-        save_data(bot.data)
-        await interaction.response.edit_message(embed=cons_embed(self.user_id, f"Chương 1 ({route})", label, "Đêm tuyển tú rẽ sang ngã mới.", cons, "Sóng gió dồn về Ngự Hoa Viên.", d_str), view=None)
-        await broadcast_server(interaction.guild, interaction.channel, news.format(label=player_label(self.user_id)))
-        await check_and_announce_rank_up(self.user_id, interaction.guild, interaction.channel)
+        record_consequence(p, "Hồi 1", cons)
+        await save_data_async(bot.data)
+        await interaction.response.edit_message(
+            embed=cons_embed(self.user_id, f"Hồi 1 ({route})", label, "Sổ bộ ghi lại tên ngươi.", cons, "Các phe bắt đầu dò xét.", d_str),
+            view=None,
+        )
+        await check_and_sync_rank(self.user_id, interaction.guild, interaction.channel)
         await interaction.followup.send(view=NextTurnView(self.user_id, 2 if p["merit"] >= 30 else None))
 
-    @discord.ui.button(label="A. Gài túi gấm", style=discord.ButtonStyle.danger)
+    @discord.ui.button(label="A. Nộp ngọc bài cho Tả Tướng", style=discord.ButtonStyle.danger)
     async def a(self, i: discord.Interaction, b: discord.ui.Button):
-        await self._done(i, "A. Gài túi gấm", "Tâm cơ", {"silver": 50, "schemes": 15, "reputation": -10, "scars": 1}, "Có bạc và mưu kế nhưng mang vết nhơ.", None, "🌑 {label} gài bẫy đêm tuyển tú!")
+        await self._done(i, "A. Nộp ngọc bài", "Ngoại thích", {"silver": 50, "schemes": 15, "reputation": -10, "scars": 1}, "Có tiền bạc và thế lực nhưng mang tiếng phe phái.", "phe_ta_tuong")
 
-    @discord.ui.button(label="B. Báo trước tiểu thư", style=discord.ButtonStyle.success)
+    @discord.ui.button(label="B. Giữ lập trường thanh lưu", style=discord.ButtonStyle.success)
     async def b(self, i: discord.Interaction, b: discord.ui.Button):
-        await self._done(i, "B. Báo trước tiểu thư", "Nghĩa khí", {"prestige": 20, "reputation": 15}, "Tăng uy vọng nhưng bị chính cung soi mói.", "dong_minh_thuong_thu", "🪷 {label} chọn nghĩa khí!")
+        await self._done(i, "B. Giữ thanh lưu", "Chính danh", {"prestige": 20, "reputation": 15}, "Tăng uy vọng nhưng thiếu chỗ dựa khi biến động.", "ngoc_bai_vang_chu")
 
-    @discord.ui.button(label="C. Giấu mật chứng", style=discord.ButtonStyle.primary)
+    @discord.ui.button(label="C. Đổi ngọc lấy mật chiếu", style=discord.ButtonStyle.primary)
     async def c(self, i: discord.Interaction, b: discord.ui.Button):
-        await self._done(i, "C. Giấu mật chứng", "Hắc hóa", {"schemes": 10, "prestige": 10, "scars": 1}, "Giữ át chủ bài nhưng không ai tin tưởng.", "mat_chung_boc_gam", "🗡️ {label} giấu mật chứng riêng!")
+        await self._done(i, "C. Đổi mật chiếu", "Ẩn nhẫn", {"schemes": 10, "prestige": 10, "scars": 1}, "Nắm quân bài tẩy nhưng không ai hoàn toàn tin.", "mat_chieu_lap_tu")
 
 class Chapter2View(discord.ui.View):
     def __init__(self, user_id: int):
-        super().__init__(timeout=300)
+        super().__init__(timeout=900)
         self.user_id = user_id
 
-    @discord.ui.button(label="1. Lao ra cứu giá", style=discord.ButtonStyle.danger)
+    @discord.ui.button(label="1. Mở sảnh đối chất", style=discord.ButtonStyle.danger)
     async def a(self, i: discord.Interaction, b: discord.ui.Button):
         if i.user.id != self.user_id:
             await i.response.send_message("Đây là lựa chọn của người khác!", ephemeral=True)
@@ -335,32 +417,34 @@ class Chapter2View(discord.ui.View):
         p["chapter"] = 3
         deltas = {"merit": 40, "reputation": 15} if random.random() < 0.55 else ap_he_so_vay_ham(p, {"reputation": -15, "silver": -30, "scars": 1})
         d_str = apply_deltas(p, deltas)
-        record_consequence(p, "Chương 2", "Biến cố trà độc khép lại.")
-        save_data(bot.data)
-        await i.response.edit_message(embed=cons_embed(self.user_id, "Chương 2", "1. Lao ra cứu giá", "Hồ sen náo loạn.", "Kết cục đã định.", "Hướng về Chương 3.", d_str), view=None)
-        await check_and_announce_rank_up(self.user_id, i.guild, i.channel)
+        record_consequence(p, "Hồi 2", "Cuộc đối chất khép lại trước điện Thanh Tâm.")
+        await save_data_async(bot.data)
+        await i.response.edit_message(embed=cons_embed(self.user_id, "Hồi 2", "1. Mở sảnh đối chất", "Triều thần nín lặng.", "Thế cục nghiêng hẳn.", "Hướng về Hồi 3.", d_str), view=None)
+        await check_and_sync_rank(self.user_id, i.guild, i.channel)
         await i.followup.send(view=NextTurnView(self.user_id, 3 if p["merit"] >= 120 else None))
 
-    @discord.ui.button(label="2. Mật báo Thái hậu", style=discord.ButtonStyle.success)
+    @discord.ui.button(label="2. Dâng mật chiếu cho Thái hậu", style=discord.ButtonStyle.success)
     async def b(self, i: discord.Interaction, b: discord.ui.Button):
         if i.user.id != self.user_id:
             await i.response.send_message("Đây là lựa chọn của người khác!", ephemeral=True)
             return
         p = ensure_player(bot.data, self.user_id)
         p["chapter"] = 3
-        if "the_mien_tu" not in p["flags"]:
-            p["flags"].append("the_mien_tu")
-        d_str = apply_deltas(p, {"silver": 80, "prestige": 10})
-        save_data(bot.data)
-        await i.response.edit_message(embed=cons_embed(self.user_id, "Chương 2", "2. Mật báo Thái hậu", "Trình báo kín.", "Nhận Thẻ miễn tử.", "Nợ ân tình Thái hậu.", d_str), view=None)
+        if "mat_chieu_lap_tu" not in p["flags"]:
+            p["flags"].append("mat_chieu_lap_tu")
+        d_str = apply_deltas(p, {"silver": 80, "prestige": 15})
+        record_consequence(p, "Hồi 2", "Nắm giữ ân điển Thái hậu.")
+        await save_data_async(bot.data)
+        await i.response.edit_message(embed=cons_embed(self.user_id, "Hồi 2", "2. Dâng mật chiếu", "Mật thư được niêm lại.", "Tích lũy tư bản chính trị.", "Nợ ân tình hậu cung.", d_str), view=None)
+        await check_and_sync_rank(self.user_id, i.guild, i.channel)
         await i.followup.send(view=NextTurnView(self.user_id, 3 if p["merit"] >= 120 else None))
 
 class Chapter3View(discord.ui.View):
     def __init__(self, user_id: int):
-        super().__init__(timeout=300)
+        super().__init__(timeout=900)
         self.user_id = user_id
 
-    @discord.ui.button(label="1. Giữ phượng ấn, lật phe", style=discord.ButtonStyle.danger)
+    @discord.ui.button(label="1. Khai ấn giành ngôi Hậu", style=discord.ButtonStyle.danger)
     async def a(self, i: discord.Interaction, b: discord.ui.Button):
         if i.user.id != self.user_id:
             await i.response.send_message("Đây là lựa chọn của người khác!", ephemeral=True)
@@ -370,37 +454,35 @@ class Chapter3View(discord.ui.View):
             deltas = {"merit": 120, "prestige": 40, "scars": 1}
             if "phuong_an_huyet" not in p["flags"]:
                 p["flags"].append("phuong_an_huyet")
-            bot.data["empress_id"] = str(self.user_id)
-            p["rank_index"], p["rank"] = 5, "Hoàng hậu"
-            news = f"@everyone 👑 {player_label(self.user_id)} bẻ gãy vây hãm, chốt ngôi **Hoàng hậu**!"
+            d_str = apply_deltas(p, deltas)
+            await i.response.edit_message(embed=cons_embed(self.user_id, "Hồi 3", "1. Khai ấn giành ngôi Hậu", "Phượng ấn hạ xuống.", "Đăng cơ thành công.", "Chiếu cáo gửi về tin tức cung đình.", d_str), view=None)
+            await set_empress(self.user_id, i.guild, i.channel, f"{player_label(self.user_id)} khai ấn đêm Tam Canh, định ngôi **Hoàng hậu**.")
         else:
             deltas = ap_he_so_vay_ham(p, {"merit": -80, "reputation": -25, "scars": 2})
-            news = f"⛓️ {player_label(self.user_id)} sập bẫy trong đêm tranh phượng ấn!"
-        d_str = apply_deltas(p, deltas)
-        record_consequence(p, "Chương 3", news)
-        save_data(bot.data)
-        await i.response.edit_message(embed=cons_embed(self.user_id, "Chương 3", "1. Giữ phượng ấn", "Đại điện nín thở.", news, "Hồi kết an bài.", d_str), view=None)
-        await broadcast_server(i.guild, i.channel, news)
+            d_str = apply_deltas(p, deltas)
+            record_consequence(p, "Hồi 3", "Bị phe đối lập chặn cửa khai ấn.")
+            await save_data_async(bot.data)
+            await i.response.edit_message(embed=cons_embed(self.user_id, "Hồi 3", "1. Khai ấn giành ngôi Hậu", "Cửa điện khép chặt.", "Sập bẫy đêm định ngôi.", "Chưa thể đăng cơ.", d_str), view=None)
 
-    @discord.ui.button(label="2. Chia quyền giữ mạng", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="2. Lùi bước giữ nhiếp cục", style=discord.ButtonStyle.secondary)
     async def b(self, i: discord.Interaction, b: discord.ui.Button):
         if i.user.id != self.user_id:
             await i.response.send_message("Đây là lựa chọn của người khác!", ephemeral=True)
             return
         p = ensure_player(bot.data, self.user_id)
         d_str = apply_deltas(p, {"merit": 60, "reputation": 20, "silver": -60})
-        save_data(bot.data)
-        await i.response.edit_message(embed=cons_embed(self.user_id, "Chương 3", "2. Chia quyền", "Rèm gấm buông.", "Giữ mạng & bậc cao.", "Quyền lực chia sẻ.", d_str), view=None)
+        record_consequence(p, "Hồi 3", "Bảo toàn thực lực chờ thời.")
+        await save_data_async(bot.data)
+        await i.response.edit_message(embed=cons_embed(self.user_id, "Hồi 3", "2. Lùi bước giữ nhiếp cục", "Rèm gấm buông xuống.", "Giữ vị thế cao.", "Chưa phát chiếu đăng cơ.", d_str), view=None)
 
 class RandomEventView(discord.ui.View):
     def __init__(self, target_id: int, ev: dict):
-        super().__init__(timeout=600)
+        super().__init__(timeout=900)
         self.target_id, self.ev = target_id, ev
         for idx, ch in enumerate(ev["lua_chon"]):
             btn = discord.ui.Button(
                 label=ch[0][:80],
                 style=[discord.ButtonStyle.primary, discord.ButtonStyle.success, discord.ButtonStyle.danger][idx % 3],
-                custom_id=f"ev_{target_id}_{idx}_{int(time.time()*1000)}",
             )
             btn.callback = self._cb(ch)
             self.add_item(btn)
@@ -410,7 +492,7 @@ class RandomEventView(discord.ui.View):
             if i.user.id != self.target_id:
                 await i.response.send_message("Sự kiện này của người khác!", ephemeral=True)
                 return
-            label, deltas, scene, cons, after, news = ch[:6]
+            label, deltas, scene, cons, after = ch[:5]
             bay = ch[6] if len(ch) > 6 else None
             p = ensure_player(bot.data, self.target_id)
             d_str = apply_deltas(p, deltas)
@@ -419,20 +501,19 @@ class RandomEventView(discord.ui.View):
                 cons = f"{cons} | {bay['loi']} ({b_str})"
                 record_consequence(p, "Sập bẫy", bay["loi"])
             record_consequence(p, self.ev["tieu_de"], cons)
-            save_data(bot.data)
-            await i.response.edit_message(embed=cons_embed(self.target_id, self.ev["tieu_de"], label, scene.format(label=player_label(self.target_id)), cons, after, d_str), view=None)
-            if news:
-                await broadcast_server(i.guild, i.channel, news.format(label=player_label(self.target_id)))
-            if p.get("scars", 0) >= 3:
-                await broadcast_server(i.guild, i.channel, f"🔥 {player_label(self.target_id)} đã tích đủ **3 vết nhơ**!")
-            await check_and_announce_rank_up(self.target_id, i.guild, i.channel)
+            await save_data_async(bot.data)
+            await i.response.edit_message(
+                embed=cons_embed(self.target_id, self.ev["tieu_de"], label, scene.format(label=player_label(self.target_id)), cons, after, d_str),
+                view=None,
+            )
+            await check_and_sync_rank(self.target_id, i.guild, i.channel)
             unlock = 2 if (p["chapter"] == 2 and p["merit"] >= 30) else (3 if (p["chapter"] == 3 and p["merit"] >= 120) else None)
             await i.followup.send(view=NextTurnView(self.target_id, unlock))
         return callback
 
 class SabotageResponseView(discord.ui.View):
     def __init__(self, atk_id: int, tgt_id: int):
-        super().__init__(timeout=600)
+        super().__init__(timeout=900)
         self.atk_id, self.tgt_id = atk_id, tgt_id
 
     @discord.ui.button(label="⚖️ Phản đòn (40 bạc)", style=discord.ButtonStyle.danger)
@@ -451,9 +532,8 @@ class SabotageResponseView(discord.ui.View):
         else:
             apply_deltas(tgt, ap_he_so_vay_ham(tgt, {"reputation": -10, "scars": 1}))
             msg = f"❌ {player_label(self.tgt_id)} phản đòn thất bại."
-        save_data(bot.data)
+        await save_data_async(bot.data)
         await i.response.edit_message(embed=discord.Embed(title="⚔️ Đối đầu", description=msg, color=discord.Color.red()), view=None)
-        await broadcast_server(i.guild, i.channel, msg)
 
     @discord.ui.button(label="💰 Đút lót (30 bạc)", style=discord.ButtonStyle.primary)
     async def bribe(self, i: discord.Interaction, b: discord.ui.Button):
@@ -465,15 +545,15 @@ class SabotageResponseView(discord.ui.View):
             await i.response.send_message("Không đủ 30 ngân lượng!", ephemeral=True)
             return
         tgt["silver"] -= 30
-        save_data(bot.data)
+        await save_data_async(bot.data)
         await i.response.edit_message(embed=discord.Embed(title="🤫 Ém nhẹm", description=f"{player_label(self.tgt_id)} tốn 30 bạc.", color=discord.Color.blurple()), view=None)
 
-@bot.tree.command(name="nhap-cung", description="Nhập cung từ Cung nữ & mở chương")
+@bot.tree.command(name="nhap-cung", description="Nhập cung từ Cung nữ & mở hồi cốt truyện")
 async def nhap_cung(i: discord.Interaction, ten_nhan_vat: Optional[str] = None):
     p = ensure_player(bot.data, i.user.id, ten_nhan_vat[:32] if ten_nhan_vat else i.user.display_name)
     if ten_nhan_vat:
         p["name"] = ten_nhan_vat[:32]
-    save_data(bot.data)
+    await save_data_async(bot.data)
     ch = int(p.get("chapter", 1))
     view = Chapter1View(i.user.id) if ch == 1 else (Chapter2View(i.user.id) if ch == 2 else Chapter3View(i.user.id))
     await i.response.send_message(embed=chapter_embed(i.user.id, ch), view=view)
@@ -482,14 +562,14 @@ async def nhap_cung(i: discord.Interaction, ten_nhan_vat: Optional[str] = None):
 async def doi_ten(i: discord.Interaction, ten_moi: str):
     p = ensure_player(bot.data, i.user.id)
     p["name"] = ten_moi[:32]
-    save_data(bot.data)
+    await save_data_async(bot.data)
     await i.response.send_message(f"🪪 Đã đổi tên thành **{p['name']}**.")
 
 @bot.tree.command(name="di-tiep", description="Chơi tiếp sự kiện theo bậc hiện tại")
 async def di_tiep(i: discord.Interaction):
     p = ensure_player(bot.data, i.user.id, i.user.display_name)
     ev = chon_su_kien_khong_lap(p, pick_pool_for_player(p, str(i.user.id)))
-    save_data(bot.data)
+    await save_data_async(bot.data)
     await i.response.send_message(
         embed=discord.Embed(title=ev["tieu_de"], description=ev["mo_ta"].format(label=player_label(i.user.id)), color=discord.Color.teal()),
         view=RandomEventView(i.user.id, ev),
@@ -507,7 +587,7 @@ async def muu_hai(i: discord.Interaction, muc_tieu: discord.Member, noi_dung: st
         await i.response.send_message("⏳ Đang hồi chiêu.", ephemeral=True)
         return
     atk["last_rumor"] = now
-    save_data(bot.data)
+    await save_data_async(bot.data)
     await i.response.send_message(
         content=f"🚨 {muc_tieu.mention}!",
         embed=discord.Embed(title="🐍 BỊ ĐỔ OAN", description=f"{player_label(i.user.id)} gài {player_label(muc_tieu.id)}: *\"{noi_dung[:200]}\"*", color=discord.Color.dark_red()),
@@ -527,9 +607,8 @@ async def hach_toi(i: discord.Interaction, muc_tieu: Optional[discord.Member] = 
         else:
             apply_deltas(atk, ap_he_so_vay_ham(atk, {"reputation": -12, "scars": 1}))
             msg = f"💥 {player_label(i.user.id)} hạch tội {player_label(muc_tieu.id)} thất bại!"
-        save_data(bot.data)
-        await broadcast_server(i.guild, i.channel, msg)
-        await check_and_announce_rank_up(i.user.id, i.guild, i.channel)
+        await save_data_async(bot.data)
+        await check_and_sync_rank(i.user.id, i.guild, i.channel)
         await i.response.send_message(msg)
         return
     npc, cost, note = random.choice(NPC_RIVALS)
@@ -539,8 +618,8 @@ async def hach_toi(i: discord.Interaction, muc_tieu: Optional[discord.Member] = 
     else:
         apply_deltas(atk, ap_he_so_vay_ham(atk, {"reputation": -8, "scars": 1}))
         msg = f"🌧️ **Solo NPC:** Bị {npc} ép ngược. {note}"
-    save_data(bot.data)
-    await check_and_announce_rank_up(i.user.id, i.guild, i.channel)
+    await save_data_async(bot.data)
+    await check_and_sync_rank(i.user.id, i.guild, i.channel)
     await i.response.send_message(msg)
 
 @bot.tree.command(name="tranh-ngoi", description="Khiêu chiến giành ngôi Hoàng hậu (cần Quý phi)")
@@ -551,23 +630,15 @@ async def tranh_ngoi(i: discord.Interaction):
         return
     cur_emp = bot.data.get("empress_id")
     if not cur_emp or str(cur_emp) == str(i.user.id):
-        bot.data["empress_id"] = str(i.user.id)
-        p["rank_index"], p["rank"] = 5, "Hoàng hậu"
-        save_data(bot.data)
-        await broadcast_server(i.guild, i.channel, f"@everyone 👑 {player_label(i.user.id)} đăng cơ **Hoàng hậu**!")
+        await set_empress(i.user.id, i.guild, i.channel, f"{player_label(i.user.id)} chính thức đăng cơ **Hoàng hậu**.")
         await i.response.send_message("👑 Đã đăng cơ **Hoàng hậu**!")
         return
-    emp = ensure_player(bot.data, int(cur_emp))
     if random.random() < 0.45:
-        bot.data["empress_id"] = str(i.user.id)
-        p["rank_index"], p["rank"] = 5, "Hoàng hậu"
-        emp["rank_index"], emp["rank"] = 4, "Quý phi"
-        save_data(bot.data)
-        await broadcast_server(i.guild, i.channel, f"@everyone 👑 {player_label(i.user.id)} lật ngôi {player_label(int(cur_emp))}!")
+        await set_empress(i.user.id, i.guild, i.channel, f"{player_label(i.user.id)} lật thế cờ, đoạt ngôi **Hoàng hậu**.")
         await i.response.send_message("👑 Lật ngôi thành công!")
     else:
         apply_deltas(p, ap_he_so_vay_ham(p, {"merit": -35, "reputation": -15, "scars": 2}))
-        save_data(bot.data)
+        await save_data_async(bot.data)
         await i.response.send_message("⚔️ Tranh ngôi thất bại!")
 
 @bot.tree.command(name="bang-xep-hang", description="Xem bảng phong vị hậu cung")
@@ -617,29 +688,33 @@ async def thinhan(i: discord.Interaction):
     p["last_thinhan"] = now
     s, m = random.randint(25, 50), random.randint(15, 30)
     apply_deltas(p, {"silver": s, "merit": m, "schemes": 4, "prestige": 4})
-    save_data(bot.data)
-    await check_and_announce_rank_up(i.user.id, i.guild, i.channel)
+    await save_data_async(bot.data)
+    await check_and_sync_rank(i.user.id, i.guild, i.channel)
     await i.response.send_message(f"🪷 {player_label(i.user.id)} thỉnh an: **+{s} bạc**, **+{m} công**.")
 
 async def random_event_loop():
     await bot.wait_until_ready()
     while not bot.is_closed():
         await asyncio.sleep(random.randint(EVENT_INTERVAL_MIN, EVENT_INTERVAL_MAX))
-        if not bot.data["players"]:
-            continue
-        uid_str = random.choice(list(bot.data["players"].keys()))
-        p = ensure_player(bot.data, int(uid_str))
-        ev = chon_su_kien_khong_lap(p, pick_pool_for_player(p, uid_str))
-        save_data(bot.data)
-        for g in bot.guilds:
-            ch = discord.utils.get(g.text_channels, name=NEWS_CHANNEL_NAME)
-            if ch:
-                await ch.send(
-                    content=f"🔔 <@{uid_str}>!",
-                    embed=discord.Embed(title=ev["tieu_de"], description=ev["mo_ta"].format(label=player_label(int(uid_str))), color=discord.Color.gold()),
-                    view=RandomEventView(int(uid_str), ev),
-                )
-                break
+        try:
+            players = bot.data.get("players", {})
+            if not players:
+                continue
+            uid_str = random.choice(list(players.keys()))
+            p = ensure_player(bot.data, int(uid_str))
+            ev = chon_su_kien_khong_lap(p, pick_pool_for_player(p, uid_str))
+            await save_data_async(bot.data)
+            for g in bot.guilds:
+                ch = discord.utils.get(g.text_channels, name=NEWS_CHANNEL_NAME)
+                if ch:
+                    await ch.send(
+                        content=f"🔔 <@{uid_str}>!",
+                        embed=discord.Embed(title=ev["tieu_de"], description=ev["mo_ta"].format(label=player_label(int(uid_str))), color=discord.Color.gold()),
+                        view=RandomEventView(int(uid_str), ev),
+                    )
+                    break
+        except Exception as e:
+            print(f"[random_event_loop] {e}")
 
 async def start_health_server():
     app = web.Application()
