@@ -9,6 +9,8 @@ import discord
 from discord import app_commands
 from aiohttp import web, ClientSession
 
+from kich_ban_cung_dau import SU_KIEN_NOI_NHIP, SU_KIEN_THEO_BAC
+
 DATA_FILE = "cung_dau_data.json"
 NEWS_CHANNEL_NAME = "tin-tuc-cung-dinh"
 
@@ -32,7 +34,7 @@ RULES_TEXT = (
     "1. **Nhập cung & Đặt tên:** `/nhap-cung` (đổi tên bằng `/doi-ten`). Mọi lựa chọn đều ghi **Hậu quả** vào sổ đen.\n"
     "2. **Chơi liên tục:** Xong cảnh có nút **Lượt kế** / **Vào Chương 2**, hoặc dùng `/di-tiep`.\n"
     "3. **Đâm sau lưng:** `/muu-hai` tag thẳng người chơi khác để họ tự chọn lật kèo, đút lót hay chịu nhục.\n"
-    "4. **Xem hồ sơ & hậu quả:** `/trang-thai`, `/thinhan`, `/luat`."
+    "4. **Xem hồ sơ & hậu quả:** `/trang-thai`, `/ho-so-hau-qua`, `/thinhan`, `/luat`."
 )
 
 STAT_LABELS = {
@@ -88,6 +90,7 @@ def ensure_player(data: Dict[str, Any], user_id: int, default_name: Optional[str
             "flags": [],
             "scars": 0,
             "history": [],
+            "seen_events": [],
         }
     else:
         p = data["players"][key]
@@ -99,7 +102,20 @@ def ensure_player(data: Dict[str, Any], user_id: int, default_name: Optional[str
         p.setdefault("flags", [])
         p.setdefault("scars", 0)
         p.setdefault("history", [])
+        p.setdefault("seen_events", [])
     return data["players"][key]
+
+def chon_su_kien_khong_lap(p: Dict[str, Any], pool: list[dict]) -> dict:
+    da_gap = set(p.setdefault("seen_events", []))
+    chua_gap = [ev for ev in pool if ev["ma"] not in da_gap]
+    if not chua_gap:
+        ma_pool = {ev["ma"] for ev in pool}
+        p["seen_events"] = [m for m in p["seen_events"] if m not in ma_pool]
+        chua_gap = pool
+    ev = random.choice(chua_gap)
+    p["seen_events"].append(ev["ma"])
+    p["seen_events"] = p["seen_events"][-80:]
+    return ev
 
 def format_flags(flags: list[str]) -> str:
     return ", ".join(FLAG_LABELS.get(f, f) for f in flags)
@@ -107,7 +123,7 @@ def format_flags(flags: list[str]) -> str:
 def record_consequence(p: Dict[str, Any], title: str, consequence: str) -> None:
     p.setdefault("history", [])
     p["history"].append(f"{title}: {consequence}")
-    p["history"] = p["history"][-6:]
+    p["history"] = p["history"][-12:]
 
 def apply_deltas(p: Dict[str, Any], deltas: Dict[str, int]) -> str:
     parts = []
@@ -159,169 +175,6 @@ class CungDauBot(discord.Client):
         await self.tree.sync()
 
 bot = CungDauBot()
-
-# ---------------- SỰ KIỆN CÓ HẬU QUẢ RÕ RÀNG ----------------
-ONLINE_EVENTS = [
-    {
-        "title": "🍵 Trà ngự có mùi lạ",
-        "desc": "Hoàng thượng nhấp một ngụm rồi khựng lại, ánh mắt quét qua {label}: *\"Hương vị hôm nay… sao lại gắt đến thế?\"*",
-        "choices": [
-            (
-                "Đổ vấy cho nô tỳ mới",
-                {"schemes": 14, "reputation": -8, "silver": 20, "scars": 1},
-                "Nô tỳ bị lôi đi, còn ngươi mỉm cười nhạt giữa cơn bão.",
-                "Tạo được phe cánh ngầm nhưng mang tiếng tàn nhẫn; các cung nữ khác bắt đầu dè chừng, dễ bị phản cung về sau.",
-                "Cả điện xì xào — ngươi thắng ván này nhưng nợ một món máu.",
-                "🍵 Sau chén trà lạ, {label} đẩy tội cho nô tỳ — hậu cung bắt đầu rỉ tai nhau.",
-            ),
-            (
-                "Quỳ nhận lỗi thay người khác",
-                {"merit": 16, "reputation": 10, "silver": -15},
-                "Ngươi cúi đầu nhận phần trách nhiệm trước mặt mọi người.",
-                "Được tiếng nhân hậu nhưng hao ngân lượng; kẻ thù nhìn thấy điểm yếu của ngươi và sẽ còn ép thêm.",
-                "Tên tuổi sáng lên, song túi tiền vơi đi.",
-                None,
-            ),
-            (
-                "Nếm thử trước mặt bệ hạ",
-                {"prestige": 14, "reputation": 6, "silver": 10, "scars": 1},
-                "Ngươi nâng chén tự nếm trước sự nín thở của cả điện.",
-                "Khí chất bùng nổ nhưng mạo hiểm tính mạng; nếu có kẻ muốn ám sát, ngươi vừa tự đứng ra làm bia.",
-                "Sóng gió tạm lắng, nhưng tầm ngắm đã khóa chặt.",
-                None,
-            ),
-        ],
-    },
-    {
-        "title": "🕯️ Tiếng cười sau bình phong",
-        "desc": "{label} đi ngang hành lang thì nghe tiếng hai phi tần chế giễu xuất thân của mình không chút kiêng nể.",
-        "choices": [
-            (
-                "Vén rèm châm chọc lại",
-                {"schemes": 12, "reputation": -6, "silver": 10, "scars": 1},
-                "Lời qua tiếng lại nảy lửa ngay giữa hành lang.",
-                "Mất bớt vẻ đoan trang nhưng lập chiến tuyến rõ ràng; từ nay đi đâu cũng có người chực soi mói.",
-                "Danh dự xước nhẹ, thù hận kết chặt.",
-                "🔥 {label} vén rèm đấu khẩu giữa hành lang — phe phái bắt đầu lộ mặt.",
-            ),
-            (
-                "Ghi sổ đen, tung tin sau",
-                {"schemes": 18, "silver": 15, "reputation": -4},
-                "Ngươi mỉm cười lùi bước, ghi từng cái tên vào trí nhớ.",
-                "Tích được vốn liếng mưu kế, nhưng nếu lộ tay sẽ bị quy tội đứng sau giật dây.",
-                "Im lặng tích độc, chờ ngày phản đòn.",
-                None,
-            ),
-            (
-                "Giả điếc, gom ngân lượng lập thế",
-                {"merit": 10, "silver": 28, "reputation": 4},
-                "Ngươi coi như không nghe thấy, lặng lẽ thu xếp phần mình.",
-                "Giữ được an toàn ngắn hạn, nhưng phe mạnh tưởng ngươi nhu nhược nên sẽ lấn tới.",
-                "Túi dày thêm, uy thế chưa kịp bật.",
-                None,
-            ),
-        ],
-    },
-]
-
-RANDOM_EVENTS_BY_TIER = {
-    "low": [
-        {
-            "title": "🧹 Bị Ma ma lôi ra làm bia đỡ đạn",
-            "desc": "Dung Ma Ma ném khay vỡ trước mặt {label}: *\"Có kẻ làm hỏng đồ ngự — lấy ngươi ra làm gương!\"*",
-            "choices": [
-                (
-                    "Cắn răng chịu phạt, giữ miệng",
-                    {"merit": 12, "reputation": 6, "silver": -15},
-                    "Đòn roi giáng xuống nhưng ngươi không hé nửa lời.",
-                    "Giữ được tiếng ngoan hiền, song mất ngân lượng thuốc thang và bị coi là dễ bắt nạt.",
-                    "Đau xác, lòng dạ cứng thêm.",
-                    None,
-                ),
-                (
-                    "Chỉ thẳng kẻ giật dây",
-                    {"schemes": 14, "reputation": -10, "silver": 10, "scars": 1},
-                    "Ngươi tố cáo ngay giữa sân điện.",
-                    "Chưa đủ chứng cứ nên dễ bị phản pháo; kẻ bị chỉ mặt sẽ ghi hận tới cùng.",
-                    "Canh bạc lật mặt đầy rủi ro.",
-                    "⚡ {label} dám chỉ mặt kẻ giật dây trước mặt Ma ma!",
-                ),
-                (
-                    "Đút lót thái giám dẫn đường",
-                    {"silver": -25, "prestige": 10, "merit": 8},
-                    "Một nén bạc trượt gọn vào tay áo người dẫn chuyện.",
-                    "Thoát án nhanh nhưng tạo thói quen mua chuộc; nếu sổ sách bị soi, ngươi là người đầu tiên rụng.",
-                    "Êm chuyện trước mắt, nợ ân tình ngầm.",
-                    None,
-                ),
-            ],
-        },
-    ],
-    "mid": [
-        {
-            "title": "🌙 THÁNH CHỈ: LẬT THẺ THỊ TẨM!",
-            "desc": "Đèn lồng đỏ rực trước điện {label}, xa xa vang tiếng chén ngọc vỡ tan của phe đối địch.",
-            "choices": [
-                (
-                    "Xuất cung rạng rỡ, dẫm dư luận",
-                    {"merit": 38, "silver": 65, "reputation": 8, "scars": 1},
-                    "Ngươi bước ra giữa ánh đuốc trong sự ghen tị đỏ mắt.",
-                    "Thăng tiến vượt bậc nhưng kéo theo làn sóng mưu hại và tin đồn dồn dập.",
-                    "Đứng ở tâm bão sủng ái.",
-                    "🌙 Đêm nay {label} được lật thẻ thị tẩm — cả hậu cung dậy sóng!",
-                ),
-                (
-                    "Nhường cơ hội lấy lòng Thái hậu",
-                    {"prestige": 24, "reputation": 16, "silver": 15},
-                    "Ngươi khéo léo dâng lời chúc an khang thay vì tranh giành.",
-                    "Có chỗ dựa lớn nhưng chậm bước thăng bậc so với kẻ dám liều.",
-                    "Đổi sủng ái nhất thời lấy thế lực lâu dài.",
-                    None,
-                ),
-                (
-                    "Cáo bệnh gài bẫy kẻ dò la",
-                    {"schemes": 20, "reputation": -6, "silver": 20, "scars": 1},
-                    "Cửa cung khép hờ, ánh nến lay động sau rèm.",
-                    "Nắm được mưu kế nhưng mang tiếng kiêu ngạo; Hoàng thượng có thể nguôi lạnh vì vắng mặt.",
-                    "Tự giăng lưới, chờ con mồi.",
-                    None,
-                ),
-            ],
-        },
-    ],
-    "high": [
-        {
-            "title": "👑 Mật tấu chấn động triều đình",
-            "desc": "Giấy triệu tập gấp gửi tới {label}: có kẻ tố cáo gia tộc ngươi đang thao túng ngầm các cửa quan.",
-            "choices": [
-                (
-                    "Nộp sổ sách, xin giảm bổng",
-                    {"reputation": 22, "prestige": 16, "silver": -45},
-                    "Ngươi chủ động hạ thấp thế lực trước mặt bệ hạ.",
-                    "Giữ được đầu nhưng mất bớt quyền kiểm soát; phe đối địch sẽ thừa cơ lấn sân.",
-                    "Lùi để giữ ngai.",
-                    "👑 {label} tự giảm bổng lộc để dập mật tấu — thế cục hậu cung đổi chiều.",
-                ),
-                (
-                    "Mua chuộc ngự sử đổi giọng",
-                    {"silver": -85, "schemes": 28, "merit": 15, "scars": 1},
-                    "Bản tấu được sửa lại từng chữ trong đêm.",
-                    "Thoát hiểm ngoạn mục nhưng để lại vết nhơ tham nhũng; chỉ cần một lần sơ sảy là sụp đổ.",
-                    "Công lý bị bẻ cong, hậu họa nằm vùng.",
-                    None,
-                ),
-                (
-                    "Thách thức điều tra trực diện",
-                    {"merit": 34, "schemes": 12, "reputation": -12, "scars": 1},
-                    "Ngươi ngẩng cao đầu giữa triều thần.",
-                    "Uy lực tăng mạnh nhưng đẩy toàn bộ phe phản đối vào thế tử chiến.",
-                    "Không còn đường lui.",
-                    None,
-                ),
-            ],
-        },
-    ],
-}
 
 def build_chapter2_embed(user_id: int) -> discord.Embed:
     p = ensure_player(bot.data, user_id)
@@ -379,11 +232,19 @@ class NextTurnView(discord.ui.View):
             await interaction.response.send_message(f"⏳ Đợi **{remain}s** rồi bấm tiếp nhé.", ephemeral=True)
             return
         p["last_online_event"] = now
+        ev = chon_su_kien_khong_lap(p, SU_KIEN_NOI_NHIP)
         save_data(bot.data)
 
-        ev = random.choice(ONLINE_EVENTS)
-        embed = discord.Embed(title=ev["title"], description=ev["desc"].format(label=player_label(self.user_id)), color=discord.Color.teal())
-        await interaction.response.send_message(content=f"⚡ {interaction.user.mention}, biến cố mới nối tiếp!", embed=embed, view=RandomEventView(self.user_id, ev))
+        embed = discord.Embed(
+            title=ev["tieu_de"],
+            description=ev["mo_ta"].format(label=player_label(self.user_id)),
+            color=discord.Color.teal(),
+        )
+        await interaction.response.send_message(
+            content=f"⚡ {interaction.user.mention}, biến cố mới nối tiếp!",
+            embed=embed,
+            view=RandomEventView(self.user_id, ev),
+        )
 
 class Chapter1View(discord.ui.View):
     def __init__(self, user_id: int):
@@ -547,7 +408,7 @@ class RandomEventView(discord.ui.View):
         self.target_id = target_id
         self.event_data = event_data
 
-        for idx, ch in enumerate(event_data["choices"]):
+        for idx, ch in enumerate(event_data["lua_chon"]):
             btn = discord.ui.Button(
                 label=ch[0][:80],
                 style=[discord.ButtonStyle.primary, discord.ButtonStyle.success, discord.ButtonStyle.danger][idx % 3],
@@ -564,10 +425,10 @@ class RandomEventView(discord.ui.View):
             label_text, deltas, scene, cons, after, news = choice
             p = ensure_player(bot.data, self.target_id)
             deltas_str = apply_deltas(p, deltas)
-            record_consequence(p, self.event_data["title"], cons)
+            record_consequence(p, self.event_data["tieu_de"], cons)
             save_data(bot.data)
 
-            embed = build_consequence_embed(self.target_id, self.event_data["title"], label_text, scene, cons, after, deltas_str)
+            embed = build_consequence_embed(self.target_id, self.event_data["tieu_de"], label_text, scene, cons, after, deltas_str)
             await interaction.response.edit_message(embed=embed, view=None)
             if news:
                 await post_news(interaction.guild, news.format(label=player_label(self.target_id)))
@@ -692,14 +553,15 @@ async def di_tiep(interaction: discord.Interaction):
         await interaction.response.send_message(f"⏳ Đợi **{remain}s** rồi thử lại.", ephemeral=True)
         return
     p["last_online_event"] = now
-    save_data(bot.data)
 
     if p["chapter"] == 2 and p["merit"] >= 30:
+        save_data(bot.data)
         await interaction.response.send_message(embed=build_chapter2_embed(interaction.user.id), view=Chapter2View(interaction.user.id))
         return
 
-    ev = random.choice(ONLINE_EVENTS)
-    embed = discord.Embed(title=ev["title"], description=ev["desc"].format(label=player_label(interaction.user.id)), color=discord.Color.teal())
+    ev = chon_su_kien_khong_lap(p, SU_KIEN_NOI_NHIP)
+    save_data(bot.data)
+    embed = discord.Embed(title=ev["tieu_de"], description=ev["mo_ta"].format(label=player_label(interaction.user.id)), color=discord.Color.teal())
     await interaction.response.send_message(content=f"⚡ {interaction.user.mention}, biến cố mới!", embed=embed, view=RandomEventView(interaction.user.id, ev))
 
 @bot.tree.command(name="muu-hai", description="Đổ oan / gài bẫy người chơi khác cùng server")
@@ -746,6 +608,16 @@ async def trang_thai(interaction: discord.Interaction, nguoi_choi: Optional[disc
         embed.add_field(name="Sổ hậu quả gần đây", value="\n".join(f"• {h}" for h in p["history"][-3:])[:1000], inline=False)
     await interaction.response.send_message(embed=embed)
 
+@bot.tree.command(name="ho-so-hau-qua", description="Xem toàn bộ sổ hậu quả đã ghi")
+async def ho_so_hau_qua(interaction: discord.Interaction):
+    p = ensure_player(bot.data, interaction.user.id, default_name=interaction.user.display_name)
+    hist = p.get("history", [])
+    if not hist:
+        await interaction.response.send_message("Chưa có hậu quả nào được ghi.", ephemeral=True)
+        return
+    text = "\n".join(f"• {h}" for h in hist)[-1800:]
+    await interaction.response.send_message(f"📓 **Sổ hậu quả của {p['name']}:**\n{text}", ephemeral=True)
+
 @bot.tree.command(name="thinhan", description="Thỉnh an nhận ngân lượng & công trạng")
 async def thinhan(interaction: discord.Interaction):
     p = ensure_player(bot.data, interaction.user.id)
@@ -773,15 +645,16 @@ async def random_event_loop():
             continue
         target_id_str = random.choice(list(bot.data["players"].keys()))
         target_id = int(target_id_str)
-        p = bot.data["players"][target_id_str]
+        p = ensure_player(bot.data, target_id)
         merit = p.get("merit", 0)
-        tier = "high" if (bot.data.get("empress_id") == target_id_str or merit >= 220) else ("mid" if merit >= 80 else "low")
-        event_data = random.choice(RANDOM_EVENTS_BY_TIER[tier])
+        bac = "cao" if (bot.data.get("empress_id") == target_id_str or merit >= 220) else ("trung" if merit >= 80 else "thap")
+        ev = chon_su_kien_khong_lap(p, SU_KIEN_THEO_BAC[bac])
+        save_data(bot.data)
         for guild in bot.guilds:
             channel = discord.utils.get(guild.text_channels, name=NEWS_CHANNEL_NAME)
             if channel:
-                embed = discord.Embed(title=event_data["title"], description=event_data["desc"].format(label=player_label(target_id)), color=discord.Color.gold())
-                await channel.send(content=f"🔔 <@{target_id}>, sóng gió vừa ập tới **{p.get('name', 'Vô danh')}**!", embed=embed, view=RandomEventView(target_id, event_data))
+                embed = discord.Embed(title=ev["tieu_de"], description=ev["mo_ta"].format(label=player_label(target_id)), color=discord.Color.gold())
+                await channel.send(content=f"🔔 <@{target_id}>, sóng gió vừa ập tới **{p.get('name', 'Vô danh')}**!", embed=embed, view=RandomEventView(target_id, ev))
                 break
 
 # ---------------- HEALTH CHECK & START ----------------
