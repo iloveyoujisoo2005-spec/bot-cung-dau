@@ -25,6 +25,10 @@ EVENT_INTERVAL_MAX = 180
 THINHAN_COOLDOWN = 15
 RUMOR_COOLDOWN = 0
 
+RUA_NHO_COST = 140
+RUA_NHO_REDUCE = 2
+RUA_NHO_COOLDOWN = 120
+
 BAC_DIEU_KIEN = {
     0:  {"ten": "Cung nữ",    "cong": 0,   "danh_tieng": 0,  "toi_da_vet_nho": 99, "he_so": 1.00},
     1:  {"ten": "Thường tại", "cong": 40,  "danh_tieng": 15, "toi_da_vet_nho": 10, "he_so": 1.10},
@@ -108,6 +112,7 @@ def ensure_player(data: Dict[str, Any], user_id: int, default_name: Optional[str
             "prestige": 20,
             "last_thinhan": 0.0,
             "last_rumor": 0.0,
+            "last_rua_nho": 0.0,
             "flags": [],
             "scars": 0,
             "history": [],
@@ -124,6 +129,7 @@ def ensure_player(data: Dict[str, Any], user_id: int, default_name: Optional[str
     p.setdefault("prestige", 20)
     p.setdefault("last_thinhan", 0.0)
     p.setdefault("last_rumor", 0.0)
+    p.setdefault("last_rua_nho", 0.0)
     p.setdefault("scars", 0)
     p.setdefault("flags", [])
     p.setdefault("history", [])
@@ -648,6 +654,44 @@ async def thinhan(i: discord.Interaction):
     await save_data_async(bot.data)
     await check_and_sync_rank(i.user.id, i.guild, i.channel)
     await i.response.send_message(f"🪷 {player_label(i.user.id)} thỉnh an: **+{s} bạc**, **+{m} công**.")
+
+
+@bot.tree.command(name="rua-nho", description="Dùng ngân lượng dâng lễ rửa bớt Vết nhơ để mở cửa thăng bậc")
+async def rua_nho(i: discord.Interaction):
+    p = ensure_player(bot.data, i.user.id, i.user.display_name)
+    now = time.time()
+    last_wash = float(p.get("last_rua_nho", 0.0))
+    if now - last_wash < RUA_NHO_COOLDOWN:
+        await i.response.send_message(
+            f"⏳ Lễ rửa nhơ cần đợi thêm **{int(RUA_NHO_COOLDOWN - (now - last_wash))}s**.",
+            ephemeral=True,
+        )
+        return
+    if int(p.get("scars", 0)) <= 0:
+        await i.response.send_message("✨ Hồ sơ của bạn đang sạch, không có Vết nhơ nào để rửa.", ephemeral=True)
+        return
+    if int(p.get("silver", 0)) < RUA_NHO_COST:
+        await i.response.send_message(
+            f"💰 Cần ít nhất **{RUA_NHO_COST} Ngân lượng** để dâng lễ rửa nhơ (hiện có `{p.get('silver', 0)}`).",
+            ephemeral=True,
+        )
+        return
+
+    old_scars = int(p.get("scars", 0))
+    p["silver"] = int(p.get("silver", 0)) - RUA_NHO_COST
+    p["scars"] = max(0, old_scars - RUA_NHO_REDUCE)
+    p["last_rua_nho"] = now
+    record_consequence(p, "Rửa nhơ", f"Tốn {RUA_NHO_COST} bạc, giảm Vết nhơ {old_scars} -> {p['scars']}.")
+    await save_data_async(bot.data)
+
+    new_rank = await check_and_sync_rank(i.user.id, i.guild, i.channel)
+    msg = (
+        f"🕯️ {player_label(i.user.id)} dâng lễ rửa nhơ (**-{RUA_NHO_COST} bạc**): "
+        f"Vết nhơ `{old_scars}` → **`{p['scars']}`**."
+    )
+    if new_rank:
+        msg += f"\n🎉 Khai thông cửa bậc, thăng lên **{new_rank}**!"
+    await i.response.send_message(msg)
 
 
 async def random_event_loop():
