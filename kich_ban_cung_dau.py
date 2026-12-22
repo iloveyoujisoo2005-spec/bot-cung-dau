@@ -1,181 +1,84 @@
-SU_KIEN_NOI_NHIP = [
-    {
-        "ma": "nn_01",
-        "tieu_de": "📜 Sổ Bộ Mùa Thu Bị Xé",
-        "mo_ta": "{label} phát hiện một trang sổ chi tiêu nội khố bị xé mất ngay trước giờ kiểm toán.",
-        "lua_chon": [
-            (
-                "Tự mình chép lại",
-                {"merit": 15, "prestige": 5, "silver": -15},
-                "{label} thức trắng đêm đối chiếu từng khoản.",
-                "Giữ được sự minh bạch trước Nội Các.",
-                "Các ma ma trong cung bắt đầu nể trọng."
-            ),
-            (
-                "Báo thẳng Ngự Sử Đài",
-                {"reputation": 10, "schemes": 10, "scars": 1},
-                "Vụ việc bị đưa ra công đường.",
-                "Gây chấn động nhỏ nhưng dễ bị phe đối lập ghim.",
-                "Có người âm thầm ghi tên ngươi vào sổ đen.",
-                None,
-                {"ty_le": 0.35, "loi": "Bị vu ngược tội làm loạn.", "bien_dong": {"reputation": -10, "scars": 1}},
-            ),
-            (
-                "Giữ lại làm quân bài",
-                {"schemes": 15, "silver": 20},
-                "{label} giấu trang sổ rách vào tay áo.",
-                "Có thêm lợi thế ngầm cho sau này.",
-                "Một ánh mắt sau rèm đã thoáng thấy."
-            ),
-        ],
-    },
-    {
-        "ma": "nn_02",
-        "tieu_de": "🍵 Chén Trà Nóng Ở Hành Lang Tây",
-        "mo_ta": "Một tiểu thái giám run rẩy dâng cho {label} chén trà sen không rõ nguồn gốc.",
-        "lua_chon": [
-            (
-                "Đổ đi trước mặt mọi người",
-                {"prestige": 10, "reputation": 5},
-                "Chén trà vỡ tan trên nền đá lạnh.",
-                "Khẳng định sự cảnh giác và uy nghiêm.",
-                "Phe đứng sau không dám hành động vội."
-            ),
-            (
-                "Cho người thử độc",
-                {"silver": -20, "merit": 10, "schemes": 10},
-                "{label} lặng lẽ gọi thái y kiểm tra.",
-                "Lấy được chút bằng chứng nhưng tốn ngân lượng.",
-                "Tin đồn lan nhẹ trong các viện nhỏ."
-            ),
-        ],
-    },
-]
+def _ev(ma: str, tieu_de: str, mo_ta: str, o1: tuple, o2: tuple, o3: tuple | None = None) -> dict:
+    lua_chon = [o1, o2] + ([o3] if o3 else [])
+    return {"ma": ma, "tieu_de": tieu_de, "mo_ta": mo_ta, "lua_chon": lua_chon}
 
-SU_KIEN_THEO_BAC = {
-    "thap": [
-        {
-            "ma": "thap_01",
-            "tieu_de": "🧹 Đêm Trực Ở Tiểu Sử Quán",
-            "mo_ta": "{label} được giao trực kho thư tịch cũ, tình cờ nghe hai thị vệ bàn về chiếu chỉ mật.",
-            "lua_chon": [
-                (
-                    "Ghi nhớ từng chữ",
-                    {"schemes": 15, "merit": 10},
-                    "{label} lặng lẽ khắc cốt ghi tâm.",
-                    "Hiểu thêm về cục diện phe Tả Tướng.",
-                    "Chờ thời cơ thích hợp để dùng."
-                ),
-                (
-                    "Đánh tiếng cảnh báo",
-                    {"prestige": 10, "reputation": 10},
-                    "{label} cố ý làm rơi chùm chìa khóa.",
-                    "Hai thị vệ tản đi, tránh được rắc rối.",
-                    "Giữ được sự an toàn nơi hậu viện."
-                ),
-            ],
-        },
-        {
-            "ma": "thap_02",
-            "tieu_de": "🎁 Lụa Thưởng Tháng Bảy",
-            "mo_ta": "Phòng Nội Vụ phát nhầm cho {label} một xấp gấm vốn dành cho bậc Tài nhân.",
-            "lua_chon": [
-                (
-                    "Trả lại ngay lập tức",
-                    {"reputation": 15, "merit": 12},
-                    "{label} kính cẩn đem trả.",
-                    "Được khen là biết giữ lễ nghi.",
-                    "Danh tiếng trong cung tăng nhẹ."
-                ),
-                (
-                    "Đổi lấy bạc lẻ",
-                    {"silver": 45, "schemes": 5, "scars": 1},
-                    "{label} nhờ người bán kín ra ngoài.",
-                    "Túi tiền rủng rỉnh nhưng dễ bị soi.",
-                    "Cần cẩn trọng với quản sự sổ đen.",
-                    None,
-                    {"ty_le": 0.4, "loi": "Bị phát giác ăn chặn.", "bien_dong": {"silver": -30, "reputation": -10}},
-                ),
-            ],
-        },
-    ],
-    "trung": [
-        {
-            "ma": "trung_01",
-            "tieu_de": "⚖️ Cuộc Đối Chất Ở Điện Thanh Tâm",
-            "mo_ta": "Một nhóm phi tần tố cáo {label} vượt quyền khi tự ý điều động cung nhân.",
-            "lua_chon": [
-                (
-                    "Dùng lý lẽ phản bác",
-                    {"merit": 25, "prestige": 15},
-                    "{label} viện dẫn rõ gia pháp tiền triều.",
-                    "Đối phương đuối lý, phải lui bước.",
-                    "Vị thế của ngươi vững chắc hơn."
-                ),
-                (
-                    "Bỏ bạc ém chuyện",
-                    {"silver": -40, "reputation": 5},
-                    "Vụ việc được khép lại nhanh chóng.",
-                    "Mất tiền nhưng giữ được bình yên.",
-                    "Một vài người vẫn còn nghi hoặc."
-                ),
-                (
-                    "Gài bẫy ngược người tố cáo",
-                    {"schemes": 20, "merit": 15, "scars": 1},
-                    "{label} tung tin về sổ chi tiêu riêng của đối phương.",
-                    "Lật ngược thế cờ đầy ngoạn mục.",
-                    "Thù oán trong hậu cung càng sâu.",
-                    None,
-                    {"ty_le": 0.35, "loi": "Bị phản phệ vì chứng cứ yếu.", "bien_dong": {"merit": -15, "scars": 1}},
-                ),
-            ],
-        },
-    ],
-    "cao": [
-        {
-            "ma": "cao_01",
-            "tieu_de": "📜 Tấu Sớ Của Tả Tướng",
-            "mo_ta": "Phe Tả Tướng ngỏ ý ủng hộ {label} trong cuộc tranh đoạt phượng ấn, đổi lại phải chia quyền kiểm soát Nội Khố.",
-            "lua_chon": [
-                (
-                    "Chấp thuận liên minh",
-                    {"merit": 40, "silver": 60, "scars": 1},
-                    "Khế ước ngầm được ký kết trong đêm.",
-                    "Sức mạnh tăng vọt nhưng mang tiếng ngoại thích.",
-                    "Ngày khai phượng ấn đang đến gần."
-                ),
-                (
-                    "Từ chối khéo léo",
-                    {"prestige": 30, "reputation": 20},
-                    "{label} giữ vững lập trường độc lập.",
-                    "Được lòng phe thanh lưu trong triều.",
-                    "Phải tự lực cánh sinh trước đêm định ngôi."
-                ),
-            ],
-        },
-    ],
+def _make_cap(cap: int, ten_cap: str, base_cong: int, base_tam: int, base_bac: int) -> list[dict]:
+    de_tai = [
+        ("🧺", "Giỏ Đồ Giặt Lệch Sổ", "{label} thấy đồ lễ của viện bị đổi nhầm sang ca trực khác."),
+        ("🍵", "Chén Trà Nguội Đêm Canh", "Một tiểu thái giám dâng trà cho {label} ngay trước giờ nghị sự."),
+        ("📜", "Trang Sổ Bị Xé Lệch", "{label} phát hiện một góc sổ kiểm kê bị rách trước giờ đối chiếu."),
+        ("🕯️", "Đèn Lồng Tắt Giữa Hành Lang", "Gió đêm làm tắt dãy đèn trước lối vào của {label}."),
+        ("🌸", "Bồn Hoa Trước Cổng Viện", "Khu vực kế bên phàn nàn chậu hoa của {label} chắn lối đi."),
+        ("🪡", "Đường Chỉ Rút Trên Áo Lễ", "Vạt áo chuẩn bị ra mắt của {label} sút chỉ ngay phút chót."),
+        ("📣", "Tin Đồn Hành Lang Tây", "Lời xì xầm về xuất thân của {label} lan nhanh sau buổi chầu."),
+        ("💰", "Bổng Lộc Chậm Duyệt", "Phòng tài vụ báo ngân lượng đợt này của {label} bị hoãn."),
+        ("🗝️", "Chìa Khóa Tủ Lạc Chỗ", "Chùm chìa khóa kho phụ của {label} không khớp sổ giao nhận."),
+        ("🌧️", "Mưa Rào Tràn Vào Hiên", "Cơn mưa bất chợt làm ướt một phần hồ sơ của {label}."),
+        ("🎭", "Vở Kịch Ẩn Dụ Đêm Yến", "Ánh mắt các phe đổ dồn về {label} khi câu thoại chạm ngai chủ."),
+        ("💎", "Viên Ngọc Có Vết Rạn", "Món quà dâng tặng của {label} bị soi có tì vết mờ."),
+        ("🕵️", "Bóng Người Sau Rèm Lưới", "{label} bắt gặp kẻ dò xét gần lối đi riêng của cung viện."),
+        ("📖", "Bản Sao Chiếu Cũ", "Tờ sao tiền lệ rơi gần bàn làm việc của {label}."),
+        ("🔥", "Lò Sưởi Bốc Khói Ngược", "Khói ám vào rèm cửa phòng {label} giữa lúc khách ghé thăm."),
+        ("💌", "Thư Mời Không Dấu Triện", "Một mảnh giấy hẹn gặp lúc chạng vạng gửi tới {label}."),
+        ("⚖️", "Phiên Đối Chất Ngắn", "Một nhóm người đặt câu hỏi gay gắt về cách xử lý của {label}."),
+        ("🌿", "Luống Thảo Dược Héo Úa", "Vườn thuốc do {label} phụ trách bỗng xuống sắc bất thường."),
+        ("🔔", "Chuông Báo Lệch Nhịp", "Tiếng chuông canh vang sớm khiến hàng ngũ quanh {label} xáo trộn."),
+        ("👑", "Ánh Nhìn Hướng Về Trung Cung", "Trước thềm xét phong mới, {label} phải chọn thế đứng cho mình."),
+    ]
+    out = []
+    for idx, (icon, ten, mo_ta) in enumerate(de_tai, start=1):
+        ma = f"c{cap}_{idx:02d}"
+        m = base_cong + (idx % 4) * 2
+        s = base_tam + (idx % 3) * 2
+        b = base_bac + (idx % 3) * 5
+        o1 = (
+            "Giữ lệ, xử lý công khai",
+            {"merit": m, "reputation": 6, "prestige": 4},
+            f"{label} giữ thế {ten_cap} rõ ràng trước mọi người.",
+            "Bảo toàn thanh danh và công trạng.",
+            "Khó ai bắt bẻ về mặt nghi lễ.",
+        )
+        o2 = (
+            "Xoay trục ngầm, giữ lợi thế",
+            {"schemes": s, "silver": b, "scars": 1 if idx % 2 == 0 else 0},
+            f"{label} khéo léo đổi góc nhìn sau rèm.",
+            "Thu thêm ngân lượng hoặc tin tình báo.",
+            "Cần dè chừng dư luận phản đòn.",
+        )
+        o3 = (
+            "Đòn phủ đầu phản chế",
+            {"merit": m + 3, "schemes": s + 2, "reputation": -5, "scars": 1},
+            f"{label} đẩy ngược sức ép về phía kẻ giật dây.",
+            "Lật thế cờ nhanh nhưng dễ kết oán.",
+            "Vết nhơ có thể nhích thêm.",
+        ) if idx % 3 == 0 else None
+        out.append(_ev(ma, f"{icon} {ten} ({ten_cap})", mo_ta, o1, o2, o3))
+    return out
+
+TEN_CAP_11 = {
+    0: ("Cung nữ", 4, 4, 8),
+    1: ("Thường tại", 6, 5, 10),
+    2: ("Đáp ứng", 8, 6, 12),
+    3: ("Tài nhân", 10, 8, 15),
+    4: ("Mỹ nhân", 12, 9, 18),
+    5: ("Tiệp dư", 14, 11, 22),
+    6: ("Dung hoa", 16, 12, 25),
+    7: ("Chiêu nghi", 18, 14, 30),
+    8: ("Đức phi", 22, 16, 35),
+    9: ("Quý phi", 26, 18, 40),
+    10: ("Hoàng hậu", 30, 22, 50),
 }
 
-SU_KIEN_HOANG_HAU = [
-    {
-        "ma": "hh_01",
-        "tieu_de": "👑 Buổi Thiết Triều Hậu Cung",
-        "mo_ta": "Với tư cách chủ trung cung, {label} phải xử lý tranh chấp phong bổng giữa các phi tần.",
-        "lua_chon": [
-            (
-                "Phân xử công bằng",
-                {"prestige": 25, "reputation": 15, "merit": 20},
-                "Các cung đều tâm phục khẩu phục.",
-                "Triều đại thêm phần ổn định.",
-                "Uy danh Hoàng hậu lan xa."
-            ),
-            (
-                "Cắt giảm để bổ sung ngân khố",
-                {"silver": 100, "schemes": 15, "reputation": -10},
-                "Ngân khố đầy lên nhưng lòng người xao động.",
-                "Một số Quý phi bắt đầu bất mãn.",
-                "Hãy dè chừng lệnh tranh ngôi."
-            ),
-        ],
-    },
-]
+SU_KIEN_THEO_CAP: dict[int, list[dict]] = {
+    cap: _make_cap(cap, ten, cong, tam, bac)
+    for cap, (ten, cong, tam, bac) in TEN_CAP_11.items()
+}
+
+# Tương thích ngược với bot hiện tại
+SU_KIEN_NOI_NHIP = SU_KIEN_THEO_CAP[0][:6] + SU_KIEN_THEO_CAP[1][:4]
+SU_KIEN_THEO_BAC = {
+    "thap": SU_KIEN_THEO_CAP[0] + SU_KIEN_THEO_CAP[1] + SU_KIEN_THEO_CAP[2],
+    "trung": SU_KIEN_THEO_CAP[3] + SU_KIEN_THEO_CAP[4] + SU_KIEN_THEO_CAP[5] + SU_KIEN_THEO_CAP[6],
+    "cao": SU_KIEN_THEO_CAP[7] + SU_KIEN_THEO_CAP[8] + SU_KIEN_THEO_CAP[9],
+}
+SU_KIEN_HOANG_HAU = SU_KIEN_THEO_CAP[10]
