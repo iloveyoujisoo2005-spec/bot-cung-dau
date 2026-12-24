@@ -753,4 +753,6 @@ async def main():
         await bot.start(token)
 
 
+import nang_cap; nang_cap.ap_dung(globals())
+
 asyncio.run(main())
